@@ -105,6 +105,18 @@ const num = (v: unknown): number | null =>
     v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v);
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/* The ACE among the multi_color_box entries. Kobra X: id -1 = channels built into the print head, id >= 0 = ACE 2 Pro.
+   Kobra S1: one entry with id 0. Without any id the first entry is taken (previous behaviour). If only the print head
+   is reported (Kobra X via REST), there is no ACE in the data: null. */
+function pickAceBox(x: unknown): any {
+    const all = Array.isArray(x) ? x : x ? [x] : [];
+    const ace = all.find(b => b && b.id !== undefined && Number(b.id) >= 0);
+    if (ace) {
+        return ace;
+    }
+    return all.some(b => b && b.id !== undefined) ? null : (all[0] ?? null);
+}
+
 export class PrinterModel {
     /* last written values by relative ID, so only changes are written */
     values = new Map<string, Value>();
@@ -183,7 +195,7 @@ export class PrinterModel {
         if (i.parameter) {
             this.temperatures(a, i.parameter);
         }
-        const box = Array.isArray(i.multi_color_box) ? i.multi_color_box[0] : i.multi_color_box;
+        const box = pickAceBox(i.multi_color_box);
         if (box) {
             this.ace(a, box, true);
         }
@@ -290,8 +302,11 @@ export class PrinterModel {
                 }
                 break;
             case 'multiColorBox':
-                if (Array.isArray(d.multi_color_box) && d.multi_color_box[0]) {
-                    this.ace(a, d.multi_color_box[0]);
+                if (Array.isArray(d.multi_color_box)) {
+                    const box = pickAceBox(d.multi_color_box);
+                    if (box) {
+                        this.ace(a, box);
+                    }
                 }
                 if ('loaded_slot' in d && !Array.isArray(d.multi_color_box)) {
                     this.set(a, 'ace.activeSlot', Number(d.loaded_slot) + 1);
@@ -482,11 +497,18 @@ export class PrinterModel {
         };
     }
 
+    /* only the fields contained in the message: some printers (e.g. Kobra 3) send messages without the targets,
+       which must not clear the last known values */
     private temperatures(a: Write[], d: any) {
-        this.set(a, 'temperature.nozzle', num(d.curr_nozzle_temp), 1);
-        this.set(a, 'temperature.nozzleTarget', num(d.target_nozzle_temp));
-        this.set(a, 'temperature.bed', num(d.curr_hotbed_temp), 1);
-        this.set(a, 'temperature.bedTarget', num(d.target_hotbed_temp));
+        const take = (id: string, key: string, threshold = 0) => {
+            if (key in d) {
+                this.set(a, id, num(d[key]), threshold);
+            }
+        };
+        take('temperature.nozzle', 'curr_nozzle_temp', 1);
+        take('temperature.nozzleTarget', 'target_nozzle_temp');
+        take('temperature.bed', 'curr_hotbed_temp', 1);
+        take('temperature.bedTarget', 'target_hotbed_temp');
     }
 
     /* fromRest: /v2/printer/info reports multi_color_box.temp and .humidity as fixed values (seen: 30–34 °C and 22 %
