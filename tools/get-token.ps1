@@ -60,9 +60,17 @@ function Test-SlicerToken([string]$jwt) {
 # --- extract all token candidates from a text and validate them -----------------------------------
 function Get-TokenFromText([string]$text) {
     $hits = [regex]::Matches($text, "eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
-    $valid = foreach ($m in $hits) { Test-SlicerToken $m.Value }
-    # if there are several, take the one that expires last
-    $valid | Sort-Object Expiry -Descending | Select-Object -First 1
+    foreach ($m in $hits) { Test-SlicerToken $m.Value }
+}
+
+# --- pick the best candidate ------------------------------------------------------------------------
+# A dump often holds the same token several times, partly cut off. Take the one that expires last
+# and, among those, the longest one (the complete signature).
+function Select-BestToken($candidates) {
+    $candidates | Where-Object { $_ } |
+        Sort-Object @{ Expression = { $_.Expiry }; Descending = $true },
+                    @{ Expression = { $_.Token.Length }; Descending = $true } |
+        Select-Object -First 1
 }
 
 function Complete($found, [string]$source) {
@@ -112,17 +120,40 @@ if (-not $Dump -or -not (Test-Path $Dump)) {
 }
 
 Write-Host "Reading dump file: $Dump"
-$bytes = [IO.File]::ReadAllBytes($Dump)
 
-# as Latin1 (1 byte = 1 character) -> finds tokens stored as ASCII
-$latin1 = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
-$found = Get-TokenFromText $latin1
-
-# not found -> the token may be stored as UTF-16 (null bytes between the characters): remove them
-if (-not $found) {
-    $found = Get-TokenFromText ($latin1 -replace "`0", "")
+# The dump file can be several GB, so it is read in blocks instead of all at once. The blocks overlap,
+# so a token that crosses a block border is still found completely.
+$blockSize = 64MB
+$overlap = 64KB
+$latin1Enc = [Text.Encoding]::GetEncoding(28591)   # 1 byte = 1 character
+$candidates = New-Object System.Collections.Generic.List[object]
+$stream = [IO.File]::OpenRead($Dump)
+try {
+    $buffer = New-Object byte[] ($blockSize + $overlap)
+    $carry = 0
+    $total = $stream.Length
+    $done = 0
+    while ($true) {
+        $read = $stream.Read($buffer, $carry, $blockSize)
+        if ($read -le 0) { break }
+        $length = $carry + $read
+        $text = $latin1Enc.GetString($buffer, 0, $length)
+        # tokens stored as ASCII
+        foreach ($c in (Get-TokenFromText $text)) { $candidates.Add($c) }
+        # tokens stored as UTF-16 (null bytes between the characters)
+        foreach ($c in (Get-TokenFromText ($text -replace "`0", ""))) { $candidates.Add($c) }
+        $done += $read
+        Write-Progress -Activity "Searching dump file" -PercentComplete ([int](100 * $done / [math]::Max(1, $total)))
+        # keep the end of this block as the start of the next one
+        $carry = [math]::Min($overlap, $length)
+        [Array]::Copy($buffer, $length - $carry, $buffer, 0, $carry)
+    }
+} finally {
+    $stream.Dispose()
+    Write-Progress -Activity "Searching dump file" -Completed
 }
 
+$found = Select-BestToken $candidates
 if ($found) { Complete $found "dump file" }
 
 Write-Host ""
