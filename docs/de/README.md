@@ -51,6 +51,7 @@ die Arbeit. Es ist nicht Teil des npm-Pakets, also von GitHub herunterladen.
    Skript nach einer Abbilddatei: Task-Manager, Reiter „Details“, Rechtsklick auf `AnycubicSlicerNext.exe`,
    „Abbilddatei erstellen“. Danach das Skript erneut starten, es findet die Datei in `%TEMP%`.
 4. Der Token liegt in der Zwischenablage. In die Instanz-Einstellungen einfügen.
+5. Die Abbilddatei danach löschen, sie enthält die Anmeldung des Slicers.
 
 Das Skript liest nur Dateien und schickt nichts ins Netz. Es ist nicht signiert, Windows fragt deshalb
 eventuell nach (`Unblock-File .\get-token.ps1` oder „Weitere Informationen, Trotzdem ausführen“).
@@ -58,6 +59,15 @@ eventuell nach (`Unblock-File .\get-token.ps1` oder „Weitere Informationen, Tr
 Ohne Skript: Ältere Slicer-Versionen speichern den Token im Klartext in
 `%APPDATA%\AnycubicSlicerNext\AnycubicSlicerNext.conf` (`anycubic_cloud.access_token`). In einer
 Abbilddatei ist der Token eine lange Zeichenkette, die mit `eyJ` beginnt und zwei Punkte enthält.
+
+Große Abbilddateien (mehrere GB) liest das Skript blockweise.
+
+### Token abgelehnt
+
+Anycubic kann Tokens schon vor ihrem Ablauf ungültig machen (passiert im Dezember 2026, vermutlich nach einem
+Zertifikatswechsel). Im Log steht dann `token exchange rejected`, `info.status` ist `token rejected`, und
+`info.tokenExpiring` wird gesetzt. Im Slicer (aktuelle Version) anmelden und wie oben einen frischen Token
+holen.
 
 ## Datenpunkte
 
