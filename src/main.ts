@@ -39,6 +39,9 @@ const BACKOFF = [5_000, 10_000, 30_000, 60_000, 300_000];
 const ACTIVE = new Set(['downloading', 'checking', 'leveling', 'heating', 'printing', 'paused', 'resuming']);
 const QUIET_RESYNC = 5 * 60_000; // silent during a print for this long → REST resync
 const QUIET_RECONNECT = 12 * 60_000; // silent during a print for this long → force MQTT reconnect
+const OFFLINE_CHECK = 15 * 60_000; // MQTT disconnected for this long → check whether the cloud still accepts the token
+
+const isTokenRejected = (e: any): boolean => String(e?.message ?? '').startsWith('token exchange rejected');
 
 class AnycubicCloud extends utils.Adapter {
     private api?: AnycubicRest;
@@ -51,6 +54,10 @@ class AnycubicCloud extends utils.Adapter {
     private backoffLevel = 0;
     private lastMessageTs = 0;
     private resyncRunning = false; // REST requests never overlap
+    private disconnectedSince = 0; // MQTT lost at (ms), 0 = connected
+    private loginChecked = false; // token check done for the current disconnect
+    private userEmail = '';
+    private mqttCa?: Buffer;
     /* diagnostics: received message kinds since start (info.messageCounts) */
     private counts: Record<string, number> = {};
 
@@ -61,8 +68,22 @@ class AnycubicCloud extends utils.Adapter {
     }
 
     private async startFailed(e: any) {
+        if (isTokenRejected(e)) {
+            await this.tokenRejected(e.message);
+            return;
+        }
         this.log.error(`Start failed: ${e?.message ?? e}`);
         await this.setStatus('start failed').catch(() => {});
+    }
+
+    /* the cloud refuses the token although it has not expired (seen in December 2026, probably after Anycubic changed its certificates) */
+    private async tokenRejected(message: string) {
+        this.log.error(
+            `${message}. The Anycubic cloud no longer accepts the slicer token, although it has not expired. ` +
+                'Get a fresh token (tools/get-token.ps1, see README) and enter it in the instance settings.',
+        );
+        await this.setStatus('token rejected');
+        await this.setState('info.tokenExpiring', true, true).catch(() => {});
     }
 
     private async setStatus(text: string) {
@@ -149,6 +170,8 @@ class AnycubicCloud extends utils.Adapter {
         }
 
         const certs = certificatesFrom(files);
+        this.userEmail = user.user_email;
+        this.mqttCa = certs.ca;
         const login = mqttLogin(this.api.userToken!, user.user_email, certs.ca);
         const list = [...this.printers.values()].map(p => ({ machine_type: p.machine_type, key: p.key }));
         this.client = mqtt.connect({
@@ -179,6 +202,8 @@ class AnycubicCloud extends utils.Adapter {
                 (this.client.options as any).reconnectPeriod = BACKOFF[0];
             }
             this.lastMessageTs = Date.now();
+            this.disconnectedSince = 0;
+            this.loginChecked = false;
             this.log.info('MQTT connected');
             void this.setState('info.connection', true, true);
             void this.setStatus('connected');
@@ -199,6 +224,9 @@ class AnycubicCloud extends utils.Adapter {
         });
         this.client.on('close', () => {
             if (!this.stopped) {
+                if (!this.disconnectedSince) {
+                    this.disconnectedSince = Date.now();
+                }
                 void this.setState('info.connection', false, true);
                 void this.setStatus('disconnected');
             }
@@ -229,6 +257,10 @@ class AnycubicCloud extends utils.Adapter {
         if (this.lastMessageTs) {
             void this.setState('info.lastMessage', new Date(this.lastMessageTs).toISOString(), true);
         }
+        if (this.disconnectedSince && !this.loginChecked && Date.now() - this.disconnectedSince > OFFLINE_CHECK) {
+            this.loginChecked = true;
+            void this.checkLogin();
+        }
         /* messages keep coming only while a print is running */
         const active = [...this.printers.values()].some(p => ACTIVE.has(String(p.model.values.get('status'))));
         if (!active || !this.lastMessageTs) {
@@ -245,6 +277,34 @@ class AnycubicCloud extends utils.Adapter {
             this.lastMessageTs = Date.now(); // do not trigger again right away
         } else if (quiet > QUIET_RESYNC) {
             this.resync().catch(e => this.log.warn(`REST resync (watchdog): ${e.message}`));
+        }
+    }
+
+    /* MQTT has been disconnected for a while: log in again. If the cloud refuses the token, say so clearly and stop
+       reconnecting; otherwise reconnect with the fresh login. */
+    private async checkLogin() {
+        const minutes = Math.round((Date.now() - this.disconnectedSince) / 60_000);
+        try {
+            await this.api!.login();
+        } catch (e: any) {
+            if (isTokenRejected(e)) {
+                await this.tokenRejected(e.message);
+                this.client?.end(true);
+            } else {
+                this.log.warn(`MQTT not connected for ${minutes} min, login check failed: ${e?.message ?? e}`);
+            }
+            return;
+        }
+        this.log.warn(
+            `MQTT not connected for ${minutes} min, the cloud still accepts the token, reconnecting with a new login`,
+        );
+        if (this.client && this.mqttCa) {
+            const login = mqttLogin(this.api!.userToken!, this.userEmail, this.mqttCa);
+            Object.assign(this.client.options, {
+                clientId: login.clientId,
+                username: login.username,
+                password: login.password,
+            });
         }
     }
 
