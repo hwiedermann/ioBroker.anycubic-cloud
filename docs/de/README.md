@@ -43,31 +43,43 @@ Anycubic bietet keine Anmeldung mit Benutzername und Passwort über die API. Der
 Zugangs-Token, den Anycubic Slicer Next nach der Anmeldung speichert. Er gilt etwa 90 Tage.
 
 Unter Windows erledigt das Skript [`tools/get-token.ps1`](https://github.com/hwiedermann/ioBroker.anycubic-cloud/blob/main/tools/get-token.ps1)
-die Arbeit. Es ist nicht Teil des npm-Pakets, also von GitHub herunterladen.
+die Arbeit. Es ist nicht Teil des npm-Pakets, also von GitHub herunterladen. Auf einem deutschen Windows
+spricht es Deutsch, sonst Englisch.
 
-1. Anycubic Slicer Next starten und anmelden.
-2. `powershell -ExecutionPolicy Bypass -File .\get-token.ps1` ausführen.
-3. Das Skript liest die Slicer-Konfiguration. Neuere Slicer-Versionen verschlüsseln sie; dann fragt das
-   Skript nach einer Abbilddatei: Task-Manager, Reiter „Details“, Rechtsklick auf `AnycubicSlicerNext.exe`,
-   „Abbilddatei erstellen“. Danach das Skript erneut starten, es findet die Datei in `%TEMP%`.
-4. Der Token liegt in der Zwischenablage. In die Instanz-Einstellungen einfügen.
-5. Die Abbilddatei danach löschen, sie enthält die Anmeldung des Slicers.
+1. Anycubic Slicer Next starten und anmelden (der Drucker muss dort zu sehen sein).
+2. `powershell -ExecutionPolicy Bypass -File .\get-token.ps1` ausführen (oder Rechtsklick, „Mit PowerShell ausführen“).
+3. Das Skript führt durch drei Schritte und fragt, wenn es etwas braucht:
+   - **Token suchen:** Es liest die Slicer-Konfiguration. Neuere Slicer-Versionen verschlüsseln sie; dann
+     erklärt das Skript, wie man eine Abbilddatei erstellt (Task-Manager, Reiter „Details“, Rechtsklick auf
+     `AnycubicSlicerNext.exe`, „Abbilddatei erstellen“), und wartet darauf. Es findet die Datei in `%TEMP%`
+     und zeigt ihr Alter: nur eine Abbilddatei verwenden, die nach der letzten Anmeldung im Slicer erstellt
+     wurde.
+   - **Online prüfen (optional, Enter = ja):** Das Skript meldet sich einmal bei der Anycubic-Cloud an, so
+     wie der Adapter bei jedem Start. Damit ist sofort klar, ob der Token funktioniert. Dafür lädt es die
+     App-Zugangsdaten des Slicers aus dem PyPI-Paket `anycubic-cloud-api`, genau wie der Adapter. Der Token
+     geht dabei nur an Anycubic. Sind PyPI oder die Cloud nicht erreichbar, sagt das Skript das deutlich und
+     fragt, ob der Token ungeprüft kopiert werden soll.
+   - **Kopieren:** Der Token liegt in der Zwischenablage. In die Instanz-Einstellungen einfügen.
+4. Die Abbilddatei danach löschen, sie enthält die Anmeldung des Slicers.
 
-Das Skript liest nur Dateien und schickt nichts ins Netz. Es ist nicht signiert, Windows fragt deshalb
-eventuell nach (`Unblock-File .\get-token.ps1` oder „Weitere Informationen, Trotzdem ausführen“).
+Das Skript ist nicht signiert, Windows fragt deshalb eventuell nach (`Unblock-File .\get-token.ps1` oder
+„Weitere Informationen, Trotzdem ausführen“). Große Abbilddateien (mehrere GB) liest es blockweise.
 
 Ohne Skript: Ältere Slicer-Versionen speichern den Token im Klartext in
 `%APPDATA%\AnycubicSlicerNext\AnycubicSlicerNext.conf` (`anycubic_cloud.access_token`). In einer
-Abbilddatei ist der Token eine lange Zeichenkette, die mit `eyJ` beginnt und zwei Punkte enthält.
-
-Große Abbilddateien (mehrere GB) liest das Skript blockweise.
+Abbilddatei ist der Token eine lange Zeichenkette, die mit `eyJ` beginnt und zwei Punkte enthält. Eine
+Abbilddatei enthält den Token oft mehrfach, teils abgeschnitten oder mit weiteren Zeichen dahinter;
+vollständig ist nur eine Kopie, deren letzter Teil (die Signatur) genau 342, 512 oder 683 Zeichen lang ist.
 
 ### Token abgelehnt
 
-Anycubic kann Tokens schon vor ihrem Ablauf ungültig machen (passiert im Dezember 2026, vermutlich nach einem
-Zertifikatswechsel). Im Log steht dann `token exchange rejected`, `info.status` ist `token rejected`, und
-`info.tokenExpiring` wird gesetzt. Im Slicer (aktuelle Version) anmelden und wie oben einen frischen Token
-holen.
+Im Log steht dann `token exchange rejected`, `info.status` ist `token rejected`, und `info.tokenExpiring`
+wird gesetzt. Wie oben einen frischen Token holen und dabei die Online-Prüfung des Skripts nutzen.
+
+Im Dezember 2026 wurde das mit Slicer 2.0.0.7 gemeldet, obwohl der Token noch nicht abgelaufen war (#49).
+Ursache war das bisherige Token-Skript: Aus einer Abbilddatei dieser Slicer-Version konnte es eine Kopie
+mit zusätzlichen Zeichen am Ende greifen. Das aktuelle `tools/get-token.ps1` herunterladen und erneut
+ausführen.
 
 ## Datenpunkte
 
