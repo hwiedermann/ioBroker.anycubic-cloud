@@ -12,6 +12,7 @@ export interface Write {
 /* Filament used by one print per ACE slot */
 export interface SlotUsage {
     slot: number; // 1..4 (index + 1)
+    unit?: 'head'; // only set for the rack in the print head (Kobra X without ACE); missing = ACE
     grams: number; // extrapolated from the printed mm when aborted
     planned: number; // according to the slicer
     color: string;
@@ -105,17 +106,37 @@ const num = (v: unknown): number | null =>
     v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v);
 const iso = (ms: number) => new Date(ms).toISOString();
 
-/* The ACE among the multi_color_box entries. Kobra X: id -1 = channels built into the print head, id >= 0 = ACE 2 Pro.
-   Kobra S1: one entry with id 0. Without any id the first entry is taken (previous behaviour). If only the print head
-   is reported (Kobra X via REST), there is no ACE in the data: null. */
-function pickAceBox(x: unknown): any {
-    const all = Array.isArray(x) ? x : x ? [x] : [];
-    const ace = all.find(b => b && b.id !== undefined && Number(b.id) >= 0);
-    if (ace) {
-        return ace;
+/* Units in multi_color_box. Kobra X (machine type 20030): id -1 = the 4-channel rack in the print head (its own
+   feeder), id 0 = the first ACE 2 Pro (unit_no 1). Kobra S1/3: one ACE with id 0. Without an id: ACE (previous
+   behaviour). Further ACEs (id >= 1) are not mapped yet: there is no data for two units. Via REST the Kobra X reports
+   only the rack. Format: anycubic-cloud-api 0.4.38, hass-anycubic #33/#34, issue #43. */
+export type Unit = 'ace' | 'head';
+function unitOf(b: any): Unit | null {
+    if (!b || typeof b !== 'object') {
+        return null;
     }
-    return all.some(b => b && b.id !== undefined) ? null : (all[0] ?? null);
+    if (b.id === undefined || b.id === null) {
+        return 'ace';
+    }
+    const id = Number(b.id);
+    return id === -1 ? 'head' : id === 0 ? 'ace' : null;
 }
+/* first entry per unit */
+function pickBoxes(x: unknown): Partial<Record<Unit, any>> {
+    const out: Partial<Record<Unit, any>> = {};
+    for (const b of Array.isArray(x) ? x : x ? [x] : []) {
+        const u = unitOf(b);
+        if (u && !out[u]) {
+            out[u] = b;
+        }
+    }
+    return out;
+}
+
+type Slot = { color: string; material: string; sku: string; remaining: number | null; manual: boolean };
+const NO_SLOT: Slot = { color: '', material: '', sku: '', remaining: null, manual: false };
+/* states in which job values of a progress-only update (Kobra X: print/update/updated without task id) belong to the job */
+const JOB_RUNNING = new Set(['heating', 'printing', 'paused', 'resuming']);
 
 export class PrinterModel {
     /* last written values by relative ID, so only changes are written */
@@ -124,13 +145,9 @@ export class PrinterModel {
     history: Usage[] = [];
     private jobStart: string | null = null;
     private remainingAtStart: (number | null)[] = [];
-    private slots: {
-        color: string;
-        material: string;
-        sku: string;
-        remaining: number | null;
-        manual: boolean;
-    }[] = [];
+    private slots: Slot[] = []; // ACE
+    private headSlots: Slot[] = []; // rack in the print head (Kobra X)
+    private units = new Set<Unit>(); // units the printer has reported
     private taskId = '';
     private file = '';
     private mm = 0;
@@ -172,6 +189,12 @@ export class PrinterModel {
         out.push({ id, value });
     }
 
+    /* online plus its inverse for #48 (role indicator.maintenance.unreach, needed by typedetector) */
+    private setOnline(out: Write[], online: boolean) {
+        this.set(out, 'online', online);
+        this.set(out, 'unreachable', !online);
+    }
+
     /* ---------- REST ---------- */
 
     /* entry of getPrinters: master data and counters */
@@ -179,7 +202,7 @@ export class PrinterModel {
         const a: Write[] = [];
         this.set(a, 'name', d.name ?? '');
         this.set(a, 'model', d.model ?? '');
-        this.set(a, 'online', d.device_status === 1);
+        this.setOnline(a, d.device_status === 1);
         this.set(a, 'statistics.prints', num(d.print_count));
         this.set(a, 'statistics.printTime', d.print_totaltime ?? '');
         this.set(a, 'statistics.material', d.material_used ?? '');
@@ -189,15 +212,18 @@ export class PrinterModel {
     /* /v2/printer/info: complete current state (start and resync) */
     fromInfo(i: any): Write[] {
         const a: Write[] = [];
-        this.set(a, 'online', i.device_status === 1);
+        this.setOnline(a, i.device_status === 1);
         this.set(a, 'firmware', i.version?.firmware_version ?? '');
         this.set(a, 'firmwareUpdate', i.version?.need_update === 1);
         if (i.parameter) {
             this.temperatures(a, i.parameter);
         }
-        const box = pickAceBox(i.multi_color_box);
-        if (box) {
-            this.ace(a, box, true);
+        const boxes = pickBoxes(i.multi_color_box);
+        if (boxes.ace) {
+            this.box(a, 'ace', boxes.ace, true);
+        }
+        if (boxes.head) {
+            this.box(a, 'head', boxes.head, true);
         }
         const p = i.project;
         if (p && p.print_status === 1) {
@@ -248,6 +274,38 @@ export class PrinterModel {
         }
     }
 
+    /* A remembered job that was never closed — used to decide whether to look it up in the project
+       list during a resync (the status values do not survive a restart, but taskId does via the memo). */
+    hasOpenJob(): boolean {
+        return !!this.taskId && !this.history.some(v => v.taskId === this.taskId);
+    }
+
+    /* Catch up on a print end that was missed over MQTT (adapter offline or restarted mid-print): the
+       cloud no longer reports it as running, so take the final result from the project list and close
+       the job. jobEnd keeps the usage from being booked twice (history guard). */
+    finishMissed(projects: any[], now = Date.now()): Write[] {
+        const a: Write[] = [];
+        if (!this.hasOpenJob()) {
+            return a;
+        }
+        const p = (projects ?? []).find(x => String(x.taskid) === this.taskId);
+        if (!p) {
+            return a; // not in the list (yet) → try again next resync, never guess
+        }
+        const result: Usage['result'] | null =
+            p.print_status === 2 ? 'finished' : p.print_status === 3 ? 'stopped' : null;
+        if (!result) {
+            return a; // still running or an unknown status → nothing to catch up
+        }
+        this.planFromProject(p); // plan may be needed for the usage of a finished print
+        this.set(a, 'status', result);
+        this.set(a, 'statusRaw', `project/print_status/${p.print_status}`);
+        this.jobEnd(a, result, p.end_time ? Number(p.end_time) * 1000 : now);
+        this.taskId = ''; // close the job so we do not reconsider it on every resync (an aborted print
+        //                    with 0 g leaves no history entry, which would otherwise keep it "open")
+        return a;
+    }
+
     /* ---------- MQTT ---------- */
 
     fromMqtt(m: any, now = Date.now()): Write[] {
@@ -272,12 +330,12 @@ export class PrinterModel {
                     this.set(a, 'busy', m.state === 'busy');
                 }
                 if (m.action === 'onlineReport') {
-                    this.set(a, 'online', m.state !== 'offline');
+                    this.setOnline(a, m.state !== 'offline');
                 }
                 break;
             case 'lastWill':
                 /* lastWill/onlineReport is sent with state "offline" AND "online" (e.g. printer wakes up from sleep) */
-                this.set(a, 'online', m.state === 'online');
+                this.setOnline(a, m.state === 'online');
                 break;
             case 'tempature':
                 this.temperatures(a, d);
@@ -303,13 +361,30 @@ export class PrinterModel {
                 break;
             case 'multiColorBox':
                 if (Array.isArray(d.multi_color_box)) {
-                    const box = pickAceBox(d.multi_color_box);
-                    if (box) {
-                        this.ace(a, box);
+                    const boxes = pickBoxes(d.multi_color_box);
+                    for (const u of ['ace', 'head'] as const) {
+                        if (boxes[u]) {
+                            this.box(a, u, boxes[u]);
+                        }
                     }
                 }
                 if ('loaded_slot' in d && !Array.isArray(d.multi_color_box)) {
-                    this.set(a, 'ace.activeSlot', Number(d.loaded_slot) + 1);
+                    /* autoUpdateInfo: { id, loaded_slot } of one unit */
+                    const u = unitOf(d);
+                    if (u) {
+                        this.set(a, `${u}.activeSlot`, Number(d.loaded_slot) + 1);
+                    }
+                }
+                break;
+            case 'extfilbox':
+                /* Kobra X, at the end of a filament change: current_filament "<box>-<slot>", both from 0 ("0-3" = slot 4
+                   on the screen); empty = retracted, the slot stays. Which unit the box number means next to an ACE is
+                   not confirmed, so only used while the printer has reported a single unit. */
+                if (m.action === 'auto' && typeof d.current_filament === 'string' && this.units.size === 1) {
+                    const [b, s] = d.current_filament.split('-').map(x => Number(x));
+                    if (b === 0 && s >= 0 && s < 16) {
+                        this.set(a, `${[...this.units][0]}.activeSlot`, s + 1);
+                    }
                 }
                 break;
             case 'buried':
@@ -364,6 +439,12 @@ export class PrinterModel {
         }
         if (JOB_VALUES_VALID.has(state)) {
             this.jobValues(a, d);
+        } else if (state === 'updated' && this.taskId && JOB_RUNNING.has(String(this.values.get('status')))) {
+            /* Kobra X: progress between the reports, without task id and often only some of the fields */
+            this.jobValues(a, d, true);
+        }
+        if ('channel_no' in d) {
+            this.channel(a, d, state);
         }
         if (m.action === 'pause' && m.code != null) {
             this.set(a, 'job.pauseCode', Number(m.code));
@@ -385,7 +466,7 @@ export class PrinterModel {
         this.taskId = taskId;
         this.jobStart = iso(now);
         this.mm = 0;
-        this.remainingAtStart = this.slots.map(s => s.remaining);
+        this.remainingAtStart = this.feed().slots.map(s => s.remaining);
         this.set(a, 'job.taskId', taskId);
         this.set(a, 'job.start', this.jobStart);
         this.set(a, 'job.end', '');
@@ -400,12 +481,41 @@ export class PrinterModel {
         this.set(a, 'event.finished', false);
     }
 
-    private jobValues(a: Write[], d: any) {
-        this.set(a, 'job.progress', num(d.progress));
-        this.set(a, 'job.remainingTime', num(d.remain_time));
-        this.set(a, 'job.elapsedTime', num(d.print_time));
-        this.set(a, 'job.layer', num(d.curr_layer));
-        this.set(a, 'job.layerTotal', num(d.total_layers));
+    /* Kobra X: the channel being fed, counted from 1 within its unit. print/start with state *_filament_feeding names the
+       unit (extfilbox_ = the rack in the print head, ace_ = ACE with unit_no); print/update carries channel_no alone,
+       which is only unambiguous while a single unit is known. The ACE's own loaded_slot freezes after the first
+       changes of a print (hass-anycubic #34), so this is the reliable source. */
+    private channel(a: Write[], d: any, state: string) {
+        const ch = Number(d.channel_no);
+        if (!(ch >= 1 && ch <= 16) || state.endsWith('_unfeeding') || state === 'nozzle_purging') {
+            return; // steps of a change that do not say what is loaded
+        }
+        let unit: Unit | undefined;
+        if (state === 'extfilbox_filament_feeding') {
+            unit = 'head';
+        } else if (d.unit_no != null) {
+            unit = Number(d.unit_no) === 1 ? 'ace' : undefined; // unit_no 1 = first ACE (id 0); more are not mapped
+        } else if (state === 'ace_filament_feeding') {
+            unit = 'ace';
+        } else if (this.units.size === 1) {
+            unit = [...this.units][0];
+        }
+        if (unit) {
+            this.set(a, `${unit}.activeSlot`, ch);
+        }
+    }
+
+    private jobValues(a: Write[], d: any, onlyPresent = false) {
+        const take = (id: string, key: string) => {
+            if (!onlyPresent || key in d) {
+                this.set(a, id, num(d[key]));
+            }
+        };
+        take('job.progress', 'progress');
+        take('job.remainingTime', 'remain_time');
+        take('job.elapsedTime', 'print_time');
+        take('job.layer', 'curr_layer');
+        take('job.layerTotal', 'total_layers');
         if (num(d.supplies_usage) !== null) {
             this.mm = Number(d.supplies_usage);
             this.set(a, 'job.filamentMm', this.mm);
@@ -413,13 +523,25 @@ export class PrinterModel {
         }
     }
 
+    /* the unit the slicer's filament list refers to: the ACE, or the rack in the print head on a Kobra X without ACE.
+       With rack and ACE the mapping of the slicer list to the two units is unknown, so the ACE stays the reference
+       (as in 0.3.8). active = index of the loaded slot, -1 = none. */
+    private feed(): { unit: Unit; slots: Slot[]; active: number } {
+        const unit: Unit = !this.units.has('ace') && this.units.has('head') ? 'head' : 'ace';
+        return {
+            unit,
+            slots: unit === 'head' ? this.headSlots : this.slots,
+            active: Number(this.values.get(`${unit}.activeSlot`) ?? 0) - 1,
+        };
+    }
+
     private mainMaterial(): string {
         if (this.plan?.taskId === this.taskId) {
             const i = this.plan.grams.indexOf(Math.max(...this.plan.grams));
-            return this.slots[i]?.material || this.plan.material.split(';')[0] || 'PLA';
+            return this.feed().slots[i]?.material || this.plan.material.split(';')[0] || 'PLA';
         }
-        const active = Number(this.values.get('ace.activeSlot') ?? 0) - 1;
-        return this.slots[active]?.material || 'PLA';
+        const f = this.feed();
+        return f.slots[f.active]?.material || 'PLA';
     }
 
     private jobEnd(a: Write[], result: Usage['result'], now: number) {
@@ -456,11 +578,11 @@ export class PrinterModel {
             planned = plan;
             source = result === 'finished' ? 'plan' : 'mm';
         } else {
-            const active = Number(this.values.get('ace.activeSlot') ?? 0) - 1;
+            const { active } = this.feed();
             if (active < 0 || !actual) {
                 return null;
             }
-            grams = this.slots.map((_, i) => (i === active ? actual : 0));
+            grams = this.feed().slots.map((_, i) => (i === active ? actual : 0));
             planned = grams.map(() => 0);
             source = 'mm';
         }
@@ -469,9 +591,10 @@ export class PrinterModel {
             if (g < 0.5) {
                 return;
             }
-            const s = this.slots[i] ?? { color: '', material: '', sku: '', remaining: null, manual: false };
+            const s = this.feed().slots[i] ?? NO_SLOT;
             slots.push({
                 slot: i + 1,
+                ...(this.feed().unit === 'head' ? { unit: 'head' as const } : {}),
                 grams: Math.round(g * 10) / 10,
                 planned: Math.round((planned[i] ?? 0) * 10) / 10,
                 color: s.color,
@@ -513,9 +636,20 @@ export class PrinterModel {
 
     /* fromRest: /v2/printer/info reports multi_color_box.temp and .humidity as fixed values (seen: 30–34 °C and 22 %
        while the ACE dried at 65 °C with 15–17 %, unchanged while the printer cooled down) — only MQTT reports the real
-       values. Take the REST values only as long as there is no value at all yet. */
-    private ace(a: Write[], b: any, fromRest = false) {
+       values. Take the REST values only as long as there is no value at all yet.
+       head (rack in the print head of a Kobra X): only slots and the loaded slot; it reports temp/humidity 0 (no
+       sensors) and does not dry. Its loaded_slot via REST is the cloud's copy, which goes stale during a print
+       (hass-anycubic #34), so REST sets it only while there is no value yet. */
+    private box(a: Write[], unit: Unit, b: any, fromRest = false) {
         const restOnlyIfEmpty = (id: string) => !fromRest || !this.values.has(id);
+        this.units.add(unit);
+        if (unit === 'head') {
+            if ('loaded_slot' in b && restOnlyIfEmpty('head.activeSlot')) {
+                this.set(a, 'head.activeSlot', Number(b.loaded_slot) + 1); // 0 = none
+            }
+            this.slotsOf(a, unit, b);
+            return;
+        }
         if ('temp' in b && restOnlyIfEmpty('ace.temperature')) {
             this.set(a, 'ace.temperature', num(b.temp));
         }
@@ -538,12 +672,17 @@ export class PrinterModel {
                 this.set(a, 'ace.humidity', num(t.humidity));
             }
         }
+        this.slotsOf(a, unit, b);
+    }
+
+    private slotsOf(a: Write[], unit: Unit, b: any) {
+        const list = unit === 'head' ? this.headSlots : this.slots;
         for (const s of Array.isArray(b.slots) ? b.slots : []) {
             const i = Number(s.index);
             if (!(i >= 0 && i < 16)) {
                 continue;
             }
-            const old = this.slots[i] ?? { color: '', material: '', sku: '', remaining: null, manual: false };
+            const old = list[i] ?? NO_SLOT;
             /* edit_status 1 = entered by hand at the printer (spool without RFID): the SKU is a leftover and
                consumables_percent is 0, which is not a measurement, so the remaining amount stays empty */
             const manual = 'edit_status' in s ? s.edit_status === 1 : old.manual;
@@ -555,8 +694,8 @@ export class PrinterModel {
                 remaining: manual && !percent ? null : percent,
                 manual,
             };
-            this.slots[i] = slot;
-            const p = `ace.slot${i + 1}`;
+            list[i] = slot;
+            const p = `${unit}.slot${i + 1}`;
             this.set(a, `${p}.color`, slot.color);
             this.set(a, `${p}.material`, slot.material);
             this.set(a, `${p}.sku`, slot.sku);
@@ -567,7 +706,7 @@ export class PrinterModel {
             }
         }
         if (Array.isArray(b.slots) && b.slots.length) {
-            this.set(a, 'ace.slots', JSON.stringify(this.slots.map((s, i) => ({ slot: i + 1, ...s }))));
+            this.set(a, `${unit}.slots`, JSON.stringify(list.map((s, i) => ({ slot: i + 1, ...s }))));
         }
     }
 }

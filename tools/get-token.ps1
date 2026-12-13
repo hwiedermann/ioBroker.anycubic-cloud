@@ -14,9 +14,11 @@
   What the script does (it shows each step and asks when it needs you):
     Step 1 - find the token
       Older slicer versions store it in plain text in their configuration file. Newer versions encrypt
-      that file; then a dump file of the slicer is needed, which the script explains and waits for:
+      that file but write the token to their debug log (%APPDATA%\AnycubicSlicerNext\log\debug_*.log),
+      which the script reads automatically. Only if no complete token is in the logs (e.g. logging off
+      or logs cleared) is a dump file of the slicer needed as a fallback, which the script explains:
          Task Manager  ->  "Details" tab  ->  "AnycubicSlicerNext.exe"  ->  right-click  ->  "Create dump file"
-      Only the file is read; no running process is touched.
+      Only files are read; no running process is touched.
     Step 2 - optional online check
       The script asks whether it should check the token with the Anycubic cloud (Enter = yes). It then
       logs in once, the same login the adapter does at every start. For this it loads the slicer app
@@ -179,6 +181,23 @@ function Read-Dump([string]$path) {
     return $found
 }
 
+# --- token from the slicer debug logs --------------------------------------------------------------
+# Newer slicer versions encrypt the config but write the token to their debug log in clear text
+# (as "...&id_token=<jwt>"); verified with Slicer 2.0.0.7. All logs are read, Get-Candidates then
+# keeps the newest still-valid one, so a stale log (e.g. a second slicer that started logged out)
+# does not win over a fresh login. Logs are small, so no block reading is needed.
+function Read-DebugLogs {
+    $dir = Join-Path $env:APPDATA "AnycubicSlicerNext\log"
+    $found = New-Object System.Collections.Generic.List[object]
+    if (-not (Test-Path $dir)) { return $found }
+    $latin1Enc = [Text.Encoding]::GetEncoding(28591)   # 1 byte = 1 character, JWTs are ASCII
+    Get-ChildItem -Path $dir -Filter "debug_*.log" -ErrorAction SilentlyContinue | ForEach-Object {
+        try { $text = [IO.File]::ReadAllText($_.FullName, $latin1Enc) } catch { return }
+        foreach ($c in (Get-TokenFromText $text)) { $found.Add($c) }
+    }
+    return $found
+}
+
 # ====================================================================================================
 # helpers: online check
 # ====================================================================================================
@@ -271,8 +290,8 @@ function Complete($found, [bool]$checked) {
     Write-Host (T "The token is on the clipboard now." "Der Token liegt jetzt in der Zwischenablage.") -ForegroundColor Green
     Write-Host (T "  1. ioBroker admin -> instance anycubic-cloud -> field 'Slicer token' -> paste (Ctrl+V) -> save." `
                   "  1. ioBroker-Admin -> Instanz anycubic-cloud -> Feld 'Slicer token' -> einfügen (Strg+V) -> speichern.")
-    Write-Host (T "  2. Delete the dump file afterwards, it contains your slicer login." `
-                  "  2. Die Abbilddatei danach löschen, sie enthält deine Slicer-Anmeldung.")
+    Write-Host (T "  2. If you created a dump file, delete it afterwards, it contains your slicer login." `
+                  "  2. Falls du eine Abbilddatei erstellt hast, lösche sie danach, sie enthält deine Slicer-Anmeldung.")
     Stop-Script 0
 }
 
@@ -371,10 +390,20 @@ if ($fromConf) {
     Write-Host (T "Token found in the slicer configuration." "Token in der Slicer-Konfiguration gefunden.") -ForegroundColor Green
     Confirm-AndComplete @($fromConf)
 }
-Write-Host (T "  No readable token there (newer slicer versions encrypt it) -> a dump file is needed." `
-              "  Dort kein lesbarer Token (neuere Slicer-Versionen verschlüsseln ihn) -> eine Abbilddatei wird gebraucht.")
+Write-Host (T "  No readable token there (newer slicer versions encrypt it) -> trying the debug logs." `
+              "  Dort kein lesbarer Token (neuere Slicer-Versionen verschlüsseln ihn) -> versuche die Debug-Logs.")
 
-# 1b) dump file of the slicer (newer, encrypting slicer versions)
+# 1b) slicer debug logs (newer versions encrypt the config but log the token in clear text, no dump needed)
+Write-Host (T "Reading the slicer debug logs ..." "Lese die Slicer-Debug-Logs ...")
+$fromLogs = Read-DebugLogs
+if (@(Get-Candidates $fromLogs).Count -gt 0) {
+    Write-Host (T "Token found in the slicer debug logs." "Token in den Slicer-Debug-Logs gefunden.") -ForegroundColor Green
+    Confirm-AndComplete $fromLogs
+}
+Write-Host (T "  No complete token in the debug logs -> a dump file is needed." `
+              "  Kein vollständiger Token in den Debug-Logs -> eine Abbilddatei wird gebraucht.")
+
+# 1c) dump file of the slicer (fallback, e.g. logging disabled or logs cleared)
 while ($true) {
     if ($Dump) {
         if (-not (Test-Path $Dump)) { Write-Host ((T "File not found: " "Datei nicht gefunden: ") + $Dump) -ForegroundColor Red; Stop-Script 1 }
