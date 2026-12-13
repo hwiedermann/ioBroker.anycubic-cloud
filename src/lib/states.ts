@@ -38,6 +38,13 @@ const D: Record<string, Def> = {
         role: 'indicator',
     },
     online: { name: n('Online', 'Online'), type: 'boolean', role: 'indicator.reachable' },
+    /* same information as "online", inverted: typedetector (vis, iot) needs the maintenance.unreach role
+       for online/offline detection; the deprecated indicator.reachable above stays for compatibility (#48) */
+    unreachable: {
+        name: n('Unreachable', 'Nicht erreichbar'),
+        type: 'boolean',
+        role: 'indicator.maintenance.unreach',
+    },
     busy: { name: n('Busy', 'Belegt'), type: 'boolean', role: 'indicator.working' },
     status: {
         name: n('Status', 'Zustand'),
@@ -163,6 +170,13 @@ const D: Record<string, Def> = {
     },
     'ace.autoFeed': { name: n('Auto feed', 'Auto-Nachführung'), type: 'boolean', role: 'indicator' },
     'ace.slots': { name: n('All slots (JSON)', 'Alle Slots (JSON)'), type: 'string', role: 'json' },
+    /* Kobra X: rack in the print head (with an ACE attached, channel 4 is the ACE feed) */
+    'head.activeSlot': {
+        name: n('Loaded slot (0 = none)', 'Geladener Slot (0 = keiner)'),
+        type: 'number',
+        role: 'value',
+    },
+    'head.slots': { name: n('All slots (JSON)', 'Alle Slots (JSON)'), type: 'string', role: 'json' },
     'ace.drying.active': { name: n('Drying active', 'Trocknen aktiv'), type: 'boolean', role: 'indicator' },
     'ace.drying.targetTemperature': {
         name: n('Drying target temperature', 'Trocknen Zieltemperatur'),
@@ -227,12 +241,12 @@ const SLOT: Record<string, Def> = {
 
 /** true if the ID relative to the printer has its own definition (not the neutral fallback) */
 export function isKnown(id: string): boolean {
-    const s = id.match(/^ace\.slot(\d+)\.(\w+)$/);
+    const s = id.match(/^(?:ace|head)\.slot(\d+)\.(\w+)$/);
     return s ? !!SLOT[s[2]] : !!D[id];
 }
 
 export function definition(id: string): Def {
-    const s = id.match(/^ace\.slot(\d+)\.(\w+)$/);
+    const s = id.match(/^(?:ace|head)\.slot(\d+)\.(\w+)$/);
     if (s && SLOT[s[2]]) {
         const d = SLOT[s[2]];
         return { ...d, name: slotName(s[1], d.name) };
@@ -247,6 +261,7 @@ export const CHANNELS: Record<string, Name> = {
     ai: n('AI monitoring', 'KI-Überwachung'),
     ace: n('ACE Pro', 'ACE Pro'),
     'ace.drying': n('Drying', 'Trocknen'),
+    head: n('Print head channels (Kobra X)', 'Druckkopf-Kanäle (Kobra X)'),
     message: n('Messages', 'Meldungen'),
     event: n('Events', 'Ereignisse'),
     usage: n('Filament usage', 'Filamentverbrauch'),

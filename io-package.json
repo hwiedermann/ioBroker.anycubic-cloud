@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "anycubic-cloud",
-    "version": "0.3.8",
+    "version": "0.4.0",
     "news": {
+      "0.4.0": {
+        "en": "New tabs Notifications (Telegram: print finished, aborted, error, paused, token problems, token expires soon, connection lost) and Raw data (recording for troubleshooting, anonymized ZIP download). Token expiry checked hourly, remaining days shown in the settings. Kobra X print head channels as head.*. New state unreachable. Missed print ends are caught up. Token script reads the token from the slicer logs, a dump file is rarely needed",
+        "de": "Neue Reiter Benachrichtigungen (Telegram: Druck fertig, abgebrochen, Fehler, pausiert, Token-Probleme, Token läuft bald ab, Verbindung verloren) und Rohdaten (Mitschnitt zur Fehlersuche, Download als anonymisiertes ZIP). Token-Ablauf stündlich geprüft, Resttage in den Einstellungen. Kobra X: Druckkopf-Kanäle als head.*. Neuer Datenpunkt unreachable. Verpasste Druckenden werden nachgeholt. Token-Skript liest den Token aus den Slicer-Logs, eine Abbilddatei ist kaum noch nötig",
+        "ru": "Новые вкладки «Уведомления» (Telegram: печать завершена, прервана, ошибка, пауза, проблемы с токеном, токен скоро истекает, потеря связи) и «Необработанные данные» (запись для поиска ошибок, загрузка анонимизированного ZIP). Срок токена проверяется ежечасно, оставшиеся дни видны в настройках. Kobra X: каналы печатающей головки как head.*. Новое состояние unreachable. Пропущенные окончания печати восстанавливаются. Скрипт токена читает токен из логов слайсера, дамп почти не нужен",
+        "pt": "Novos separadores Notificações (Telegram: impressão concluída, cancelada, erro, pausada, problemas de token, token a expirar, ligação perdida) e Dados brutos (gravação para diagnóstico, transferência de ZIP anonimizado). Validade do token verificada de hora a hora, dias restantes nas definições. Kobra X: canais da cabeça de impressão como head.*. Novo estado unreachable. Fins de impressão perdidos são recuperados. O script do token lê o token dos registos do slicer, raramente é preciso um dump",
+        "nl": "Nieuwe tabbladen Meldingen (Telegram: print klaar, afgebroken, fout, gepauzeerd, tokenproblemen, token verloopt binnenkort, verbinding verloren) en Ruwe gegevens (opname voor foutzoeken, download als geanonimiseerde ZIP). Tokenvervaldatum elk uur gecontroleerd, resterende dagen in de instellingen. Kobra X: printkopkanalen als head.*. Nieuwe state unreachable. Gemiste printeinden worden ingehaald. Tokenscript leest het token uit de slicerlogs, een dumpbestand is zelden nodig",
+        "fr": "Nouveaux onglets Notifications (Telegram : impression terminée, annulée, erreur, en pause, problèmes de jeton, jeton bientôt expiré, connexion perdue) et Données brutes (enregistrement pour le diagnostic, téléchargement ZIP anonymisé). Expiration du jeton vérifiée toutes les heures, jours restants dans les paramètres. Kobra X : canaux de la tête d'impression en head.*. Nouvel état unreachable. Les fins d'impression manquées sont rattrapées. Le script lit le jeton dans les journaux du slicer, un fichier dump est rarement nécessaire",
+        "it": "Nuove schede Notifiche (Telegram: stampa finita, interrotta, errore, in pausa, problemi del token, token in scadenza, connessione persa) e Dati grezzi (registrazione per la diagnosi, download ZIP anonimizzato). Scadenza del token controllata ogni ora, giorni residui nelle impostazioni. Kobra X: canali della testina come head.*. Nuovo stato unreachable. Le fini di stampa perse vengono recuperate. Lo script legge il token dai log dello slicer, un file dump serve raramente",
+        "es": "Nuevas pestañas Notificaciones (Telegram: impresión terminada, cancelada, error, en pausa, problemas del token, token a punto de caducar, conexión perdida) y Datos sin procesar (grabación para diagnóstico, descarga de ZIP anonimizado). Caducidad del token comprobada cada hora, días restantes en la configuración. Kobra X: canales del cabezal como head.*. Nuevo estado unreachable. Se recuperan los finales de impresión perdidos. El script lee el token de los registros del slicer, rara vez hace falta un volcado",
+        "pl": "Nowe karty Powiadomienia (Telegram: wydruk ukończony, przerwany, błąd, wstrzymany, problemy z tokenem, token wkrótce wygaśnie, utrata połączenia) i Surowe dane (zapis do diagnostyki, pobieranie zanonimizowanego ZIP). Ważność tokenu sprawdzana co godzinę, pozostałe dni w ustawieniach. Kobra X: kanały głowicy jako head.*. Nowy stan unreachable. Pominięte zakończenia wydruku są uzupełniane. Skrypt odczytuje token z logów slicera, plik zrzutu jest rzadko potrzebny",
+        "uk": "Нові вкладки «Сповіщення» (Telegram: друк завершено, перервано, помилка, пауза, проблеми з токеном, токен скоро спливає, втрата зв'язку) і «Необроблені дані» (запис для пошуку помилок, завантаження анонімізованого ZIP). Термін токена перевіряється щогодини, залишок днів видно в налаштуваннях. Kobra X: канали друкувальної голівки як head.*. Новий стан unreachable. Пропущені завершення друку надолужуються. Скрипт читає токен із логів слайсера, дамп майже не потрібен",
+        "zh-cn": "新增“通知”选项卡（Telegram：打印完成、中止、错误、暂停、令牌问题、令牌即将过期、连接丢失）和“原始数据”选项卡（用于排错的记录，下载匿名化 ZIP）。每小时检查令牌有效期，设置中显示剩余天数。Kobra X：打印头通道为 head.*。新状态 unreachable。补录错过的打印结束。令牌脚本从切片软件日志读取令牌，几乎不再需要转储文件"
+      },
       "0.3.8": {
         "en": "Kobra X: the ACE 2 Pro is read instead of the print head channels. Target temperatures are no longer cleared by messages without them. A token rejected by the cloud is reported clearly. The token script handles large dump files",
         "de": "Kobra X: Die ACE 2 Pro wird gelesen statt der Kanäle im Druckkopf. Solltemperaturen werden nicht mehr durch Meldungen ohne Sollwert gelöscht. Ein von der Cloud abgelehnter Token wird deutlich gemeldet. Das Token-Skript kommt mit großen Abbilddateien zurecht",
@@ -80,19 +93,6 @@
         "pl": "Nazwa i rola istniejących obiektów są aktualizowane przy starcie, a nie dopiero po nadejściu nowej wartości",
         "uk": "Назва та роль наявних об'єктів оновлюються під час запуску, а не лише коли надходить нове значення",
         "zh-cn": "现有对象的名称和角色在启动时更新，而不仅是在收到新值时更新"
-      },
-      "0.3.2": {
-        "en": "Filament slot colours use role `text` instead of `level.color.rgb` (read-only state, `level.*` requires write access)\nObject names are translated into all ioBroker languages",
-        "de": "Filament-Slot-Farben verwenden Rolle `text` statt `level.color.rgb` (schreibgeschützt, `level.*` erfordert Schreibzugriff)\nObjektnamen sind in alle ioBroker-Sprachen übersetzt",
-        "ru": "Цвета слотов филамента используют роль `text` вместо `level.color.rgb` (состояние только для чтения, `level.*` требует права записи)\nИмена объектов переведены на все языки ioBroker",
-        "pt": "As cores dos slots de filamento usam a função `text` em vez de `level.color.rgb` (estado somente leitura, `level.*` requer acesso de escrita)\nOs nomes dos objetos estão traduzidos em todos os idiomas do ioBroker",
-        "nl": "Filamentslotkleuren gebruiken de rol `text` in plaats van `level.color.rgb` (alleen-lezen status, `level.*` vereist schrijftoegang)\nObjectnamen zijn vertaald in alle ioBroker-talen",
-        "fr": "Les couleurs des emplacements de filament utilisent le rôle `text` au lieu de `level.color.rgb` (état en lecture seule, `level.*` nécessite un accès en écriture)\nLes noms des objets sont traduits dans toutes les langues d'ioBroker",
-        "it": "I colori degli slot del filamento usano il ruolo `text` invece di `level.color.rgb` (stato di sola lettura, `level.*` richiede l'accesso in scrittura)\nI nomi degli oggetti sono tradotti in tutte le lingue di ioBroker",
-        "es": "Los colores de las ranuras de filamento usan el rol `text` en lugar de `level.color.rgb` (estado de solo lectura, `level.*` requiere acceso de escritura)\nLos nombres de los objetos están traducidos a todos los idiomas de ioBroker",
-        "pl": "Kolory slotów filamentu używają roli `text` zamiast `level.color.rgb` (stan tylko do odczytu, `level.*` wymaga dostępu do zapisu)\nNazwy obiektów są przetłumaczone na wszystkie języki ioBroker",
-        "uk": "Кольори слотів філаменту використовують роль `text` замість `level.color.rgb` (стан лише для читання, `level.*` потребує доступу на запис)\nНазви об'єктів перекладено всіма мовами ioBroker",
-        "zh-cn": "耗材槽位颜色使用角色 `text` 而不是 `level.color.rgb`（只读状态，`level.*` 需要写入权限）\n对象名称已翻译为所有 ioBroker 语言"
       }
     },
     "titleLang": {
@@ -141,6 +141,7 @@
     "mode": "daemon",
     "type": "hardware",
     "compact": true,
+    "messagebox": true,
     "connectionType": "cloud",
     "dataSource": "push",
     "adminUI": {
@@ -167,7 +168,17 @@
   "native": {
     "token": "",
     "resyncMinutes": 10,
-    "tokenWarnDays": 14
+    "tokenWarnDays": 14,
+    "telegramInstance": "",
+    "notifyFinished": true,
+    "notifyStopped": true,
+    "notifyError": true,
+    "notifyPaused": false,
+    "notifyProblem": true,
+    "notifyExpiring": true,
+    "notifyLost": false,
+    "rawEnabled": false,
+    "rawContinuous": false
   },
   "encryptedNative": [
     "token"
@@ -177,6 +188,27 @@
   ],
   "objects": [],
   "instanceObjects": [
+    {
+      "_id": "",
+      "type": "meta",
+      "common": {
+        "name": {
+          "en": "File storage (raw recording)",
+          "de": "Dateiablage (Rohdaten-Mitschnitt)",
+          "ru": "Хранилище файлов (запись необработанных данных)",
+          "pt": "Armazenamento de ficheiros (gravação de dados brutos)",
+          "nl": "Bestandsopslag (ruwe-gegevensopname)",
+          "fr": "Stockage de fichiers (enregistrement des données brutes)",
+          "it": "Archivio file (registrazione dati grezzi)",
+          "es": "Almacenamiento de archivos (grabación de datos sin procesar)",
+          "pl": "Magazyn plików (zapis surowych danych)",
+          "uk": "Сховище файлів (запис необроблених даних)",
+          "zh-cn": "文件存储（原始数据记录）"
+        },
+        "type": "meta.user"
+      },
+      "native": {}
+    },
     {
       "_id": "info",
       "type": "channel",

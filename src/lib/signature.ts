@@ -34,3 +34,10 @@ export function signedHeaders(c: Credentials, userToken?: string): Record<string
 export function jwtPayload(t: string): Record<string, unknown> {
     return JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString('utf8'));
 }
+
+/* Reads the JWT header without verifying it. The "kid" names the certificate the cloud signed with;
+   when Anycubic retires a certificate, every token signed with it is refused (seen Dec 2026), so the
+   kid helps tell such a server-side rejection apart from an expired token. */
+export function jwtHeader(t: string): Record<string, unknown> {
+    return JSON.parse(Buffer.from(t.split('.')[0], 'base64url').toString('utf8'));
+}
