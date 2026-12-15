@@ -8,130 +8,153 @@
       "label": "General",
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iY3VycmVudENvbG9yIj48cGF0aCBkPSJNMTkuMTQsMTIuOTRjMC4wNC0wLjMsMC4wNi0wLjYxLDAuMDYtMC45NGMwLTAuMzItMC4wMi0wLjY0LTAuMDctMC45NGwyLjAzLTEuNThjMC4xOC0wLjE0LDAuMjMtMC40MSwwLjEyLTAuNjEgbC0xLjkyLTMuMzJjLTAuMTItMC4yMi0wLjM3LTAuMjktMC41OS0wLjIybC0yLjM5LDAuOTZjLTAuNS0wLjM4LTEuMDMtMC43LTEuNjItMC45NEwxNC40LDIuODFjLTAuMDQtMC4yNC0wLjI0LTAuNDEtMC40OC0wLjQxIGgtMy44NGMtMC4yNCwwLTAuNDMsMC4xNy0wLjQ3LDAuNDFMOS4yNSw1LjM1QzguNjYsNS41OSw4LjEyLDUuOTIsNy42Myw2LjI5TDUuMjQsNS4zM2MtMC4yMi0wLjA4LTAuNDcsMC0wLjU5LDAuMjJMMi43NCw4Ljg3IEMyLjYyLDkuMDgsMi42Niw5LjM0LDIuODYsOS40OGwyLjAzLDEuNThDNC44NCwxMS4zNiw0LjgsMTEuNjksNC44LDEyczAuMDIsMC42NCwwLjA3LDAuOTRsLTIuMDMsMS41OCBjLTAuMTgsMC4xNC0wLjIzLDAuNDEtMC4xMiwwLjYxbDEuOTIsMy4zMmMwLjEyLDAuMjIsMC4zNywwLjI5LDAuNTksMC4yMmwyLjM5LTAuOTZjMC41LDAuMzgsMS4wMywwLjcsMS42MiwwLjk0bDAuMzYsMi41NCBjMC4wNSwwLjI0LDAuMjQsMC40MSwwLjQ4LDAuNDFoMy44NGMwLjI0LDAsMC40NC0wLjE3LDAuNDctMC40MWwwLjM2LTIuNTRjMC41OS0wLjI0LDEuMTMtMC41NiwxLjYyLTAuOTRsMi4zOSwwLjk2IGMwLjIyLDAuMDgsMC40NywwLDAuNTktMC4yMmwxLjkyLTMuMzJjMC4xMi0wLjIyLDAuMDctMC40Ny0wLjEyLTAuNjFMMTkuMTQsMTIuOTR6IE0xMiwxNS42Yy0xLjk4LDAtMy42LTEuNjItMy42LTMuNiBzMS42Mi0zLjYsMy42LTMuNnMzLjYsMS42MiwzLjYsMy42UzEzLjk4LDE1LjYsMTIsMTUuNnoiLz48L3N2Zz4=",
       "items": {
-        "_notice1": {
-          "type": "staticText",
-          "text": "• Read-only: the adapter sends no commands to the printer.",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
+        "_intro": {
+          "type": "infoBox",
+          "boxType": "info",
+          "closeable": false,
+          "title": "Before you start",
+          "text": "Read-only: the adapter sends no commands to the printer. The printer must be connected to the Anycubic cloud (not in pure LAN/offline mode). The adapter needs the access token from Anycubic Slicer Next, which is valid for about 90 days.",
           "xs": 12,
           "sm": 12,
           "md": 12,
           "lg": 12,
           "xl": 12
         },
-        "_notice2": {
-          "type": "staticText",
-          "text": "• The printer must be connected to the Anycubic cloud (not in pure LAN/offline mode).",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
+        "_cardAccess": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 12,
           "lg": 12,
-          "xl": 12
-        },
-        "_notice3": {
-          "type": "staticText",
-          "text": "• It needs the access token from Anycubic Slicer Next (valid for about 90 days). How to get it is explained step by step in the guide:",
-          "controlStyle": {
-            "fontSize": "1rem"
+          "xl": 12,
+          "items": {
+            "_hAccess": {
+              "type": "staticText",
+              "text": "Access to the Anycubic cloud",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "token": {
+              "type": "password",
+              "label": "Slicer token (access_token)",
+              "visible": true,
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_guide": {
+              "type": "staticLink",
+              "label": "Guide: get the token (GitHub)",
+              "href": "https://github.com/hwiedermann/ioBroker.anycubic-cloud#obtaining-the-token",
+              "button": true,
+              "icon": "info",
+              "variant": "outlined",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 4,
+              "xl": 4
+            },
+            "_tokenDaysLeft": {
+              "type": "state",
+              "oid": "info.tokenDaysLeft",
+              "control": "text",
+              "readOnly": true,
+              "label": "Token valid for",
+              "addColon": true,
+              "narrow": true,
+              "unit": {
+                "en": " days",
+                "de": " Tage",
+                "ru": " дн.",
+                "pt": " dias",
+                "nl": " dagen",
+                "fr": " jours",
+                "it": " giorni",
+                "es": " días",
+                "pl": " dni",
+                "uk": " дн.",
+                "zh-cn": " 天"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 4,
+              "xl": 4
+            }
           },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
+        },
+        "_cardPoll": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 12,
           "lg": 12,
-          "xl": 12
-        },
-        "_guide": {
-          "type": "staticLink",
-          "label": "Guide: get the token (GitHub)",
-          "href": "https://github.com/hwiedermann/ioBroker.anycubic-cloud#obtaining-the-token",
-          "button": true,
-          "icon": "info",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4,
-          "variant": "contained",
-          "newLine": true,
-          "color": "primary"
-        },
-        "token": {
-          "type": "text",
-          "label": "Slicer token (access_token)",
-          "minRows": 3,
-          "maxRows": 6,
-          "trim": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "resyncMinutes": {
-          "type": "number",
-          "label": "REST resync every … minutes",
-          "min": 5,
-          "max": 120,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "tokenWarnDays": {
-          "type": "number",
-          "label": "Warn before token expiry (days)",
-          "min": 1,
-          "max": 90,
-          "help": "Sets info.tokenExpiring, writes a warning to the log and, if enabled, sends a Telegram message.",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "_tokenDaysSpacer": {
-          "type": "staticText",
-          "text": "",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "_tokenDaysLeft": {
-          "type": "state",
-          "oid": "info.tokenDaysLeft",
-          "control": "text",
-          "readOnly": true,
-          "label": "Token valid for",
-          "addColon": true,
-          "narrow": true,
-          "unit": {
-            "en": " days",
-            "de": " Tage",
-            "ru": " дн.",
-            "pt": " dias",
-            "nl": " dagen",
-            "fr": " jours",
-            "it": " giorni",
-            "es": " días",
-            "pl": " dni",
-            "uk": " дн.",
-            "zh-cn": " 天"
+          "xl": 12,
+          "items": {
+            "_hPoll": {
+              "type": "staticText",
+              "text": "Polling and warning",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "resyncMinutes": {
+              "type": "number",
+              "label": "REST resync every … minutes",
+              "min": 5,
+              "max": 120,
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 6,
+              "xl": 6
+            },
+            "tokenWarnDays": {
+              "type": "number",
+              "label": "Warn before token expiry (days)",
+              "min": 1,
+              "max": 90,
+              "help": "Sets info.tokenExpiring, writes a warning to the log and, if enabled, sends a Telegram message.",
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 6,
+              "xl": 6
+            }
           },
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
         }
       }
     },
@@ -143,109 +166,199 @@
         "notifyIntro": {
           "type": "staticText",
           "text": "Messages are sent only when a Telegram instance is selected, and only for the events checked below. Each event is reported once.",
+          "controlStyle": {
+            "fontSize": "0.95rem"
+          },
+          "xs": 12,
+          "sm": 12,
+          "md": 12,
+          "lg": 12,
+          "xl": 12
+        },
+        "_cardTelegram": {
+          "type": "panel",
+          "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 12,
           "lg": 12,
           "xl": 12,
-          "controlStyle": {
-            "fontSize": "1rem"
+          "items": {
+            "_hTelegram": {
+              "type": "staticText",
+              "text": "Telegram",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12,
+              "noTranslation": true
+            },
+            "telegramInstance": {
+              "type": "instance",
+              "adapter": "telegram",
+              "label": "Telegram instance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 6,
+              "xl": 6
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
           }
         },
-        "telegramInstance": {
-          "type": "instance",
-          "adapter": "telegram",
-          "label": "Telegram instance",
+        "_cardPrint": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 6,
-          "lg": 4,
-          "xl": 4
+          "lg": 6,
+          "xl": 6,
+          "items": {
+            "_hPrint": {
+              "type": "staticText",
+              "text": "Print",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyFinished": {
+              "type": "checkbox",
+              "label": "Print finished",
+              "default": true,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyStopped": {
+              "type": "checkbox",
+              "label": "Print aborted",
+              "default": true,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyError": {
+              "type": "checkbox",
+              "label": "Print error",
+              "default": true,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyPaused": {
+              "type": "checkbox",
+              "label": "Print paused, not by the user",
+              "default": false,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
         },
-        "notifyFinished": {
-          "type": "checkbox",
-          "label": "Print finished",
-          "default": true,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
+        "_cardConn": {
+          "type": "panel",
           "xs": 12,
           "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "notifyStopped": {
-          "type": "checkbox",
-          "label": "Print aborted",
-          "default": true,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "notifyError": {
-          "type": "checkbox",
-          "label": "Print error",
-          "default": true,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "notifyPaused": {
-          "type": "checkbox",
-          "label": "Print paused, not by the user",
-          "default": false,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "notifyProblem": {
-          "type": "checkbox",
-          "label": "Token problem (no connection to the cloud), with all-clear",
-          "default": true,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "notifyExpiring": {
-          "type": "checkbox",
-          "label": "Token expires soon (on entering the warning window and 3 days before)",
-          "default": true,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "notifyLost": {
-          "type": "checkbox",
-          "label": "Printer connection lost during a print, with all-clear",
-          "default": false,
-          "disabled": "!data.telegramInstance",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
+          "md": 6,
+          "lg": 6,
+          "xl": 6,
+          "items": {
+            "_hConn": {
+              "type": "staticText",
+              "text": "Connection and token",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyProblem": {
+              "type": "checkbox",
+              "label": "Token problem (no connection to the cloud), with all-clear",
+              "default": true,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyExpiring": {
+              "type": "checkbox",
+              "label": "Token expires soon (on entering the warning window and 3 days before)",
+              "default": true,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "notifyLost": {
+              "type": "checkbox",
+              "label": "Printer connection lost during a print, with all-clear",
+              "default": false,
+              "disabled": "!data.telegramInstance",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
         }
       }
     },
@@ -258,7 +371,7 @@
           "type": "staticText",
           "text": "Raw recording stores every message of the Anycubic cloud unchanged. It helps to analyse errors and to support new printer models.",
           "controlStyle": {
-            "fontSize": "1rem"
+            "fontSize": "0.95rem"
           },
           "xs": 12,
           "sm": 12,
@@ -266,344 +379,424 @@
           "lg": 12,
           "xl": 12
         },
-        "_hRec": {
-          "type": "staticText",
-          "text": "Recording",
-          "controlStyle": {
-            "fontSize": "1.15rem",
-            "fontWeight": "bold"
-          },
-          "style": {
-            "marginTop": "16px"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawWarning": {
-          "type": "staticText",
-          "text": "The raw recording switches itself off exactly 7 days after it was switched on (to the minute). The data recorded until then is kept.",
-          "style": {
-            "color": "#d32f2f",
-            "fontWeight": "bold"
-          },
-          "darkStyle": {
-            "color": "#ff6b6b",
-            "fontWeight": "bold"
-          },
+        "_cardRec": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 12,
           "lg": 12,
           "xl": 12,
-          "controlStyle": {
-            "fontSize": "1rem"
+          "items": {
+            "_hRec": {
+              "type": "staticText",
+              "text": "Recording",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "rawEnabled": {
+              "type": "checkbox",
+              "label": "Record raw data",
+              "default": false,
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "rawContinuous": {
+              "type": "checkbox",
+              "label": "Record continuously (no automatic switch-off, the newest 7 days keep rotating)",
+              "default": false,
+              "disabled": "!data.rawEnabled",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawStatus": {
+              "type": "state",
+              "oid": "info.rawRecording",
+              "control": "text",
+              "readOnly": true,
+              "label": "Raw recording",
+              "addColon": true,
+              "narrow": true,
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawWarning": {
+              "type": "infoBox",
+              "boxType": "warning",
+              "closeable": false,
+              "text": "The raw recording switches itself off exactly 7 days after it was switched on (to the minute). The data recorded until then is kept.",
+              "hidden": "data.rawContinuous",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawRecInfo": {
+              "type": "staticText",
+              "text": "One file per day, the newest 7 days are kept.",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
           }
         },
-        "_rawRecInfo": {
-          "type": "staticText",
-          "text": "One file per day, the newest 7 days are kept.",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "rawEnabled": {
-          "type": "checkbox",
-          "label": "Record raw data",
-          "default": false,
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "rawContinuous": {
-          "type": "checkbox",
-          "label": "Record continuously (no automatic switch-off, the newest 7 days keep rotating)",
-          "default": false,
-          "disabled": "!data.rawEnabled",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawStatus": {
-          "type": "state",
-          "oid": "info.rawRecording",
-          "control": "text",
-          "readOnly": true,
-          "label": "Raw recording",
-          "addColon": true,
-          "narrow": true,
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_hWhat": {
-          "type": "staticText",
-          "text": "What is recorded",
-          "controlStyle": {
-            "fontSize": "1.15rem",
-            "fontWeight": "bold"
-          },
-          "style": {
-            "marginTop": "16px"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawWhat1": {
-          "type": "staticText",
-          "text": "• Printer: status, error codes, temperatures, fans, light, Wi-Fi signal strength",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawWhat2": {
-          "type": "staticText",
-          "text": "• ACE: slots with material, colour and remaining amount",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawWhat3": {
-          "type": "staticText",
-          "text": "• Print: progress, layers, times, task number",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawWhat4": {
-          "type": "staticText",
-          "text": "• Versions: printer firmware and slicer",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawPersonal": {
-          "type": "staticText",
-          "text": "Also contained, personal:",
-          "controlStyle": {
-            "fontSize": "1rem",
-            "fontWeight": "bold"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawPersonal1": {
-          "type": "staticText",
-          "text": "• Serial number, printer key, network addresses",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawPersonal2": {
-          "type": "staticText",
-          "text": "• Names of your print files and models",
-          "controlStyle": {
-            "fontSize": "1rem"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_hDownload": {
-          "type": "staticText",
-          "text": "Download",
-          "controlStyle": {
-            "fontSize": "1.15rem",
-            "fontWeight": "bold"
-          },
-          "style": {
-            "marginTop": "16px"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "_rawBoxAnon": {
-          "type": "infoBox",
-          "boxType": "ok",
-          "closeable": false,
-          "title": "Anonymized – for sharing",
-          "text": "Serial number, keys, network and account data are removed. File and model names become neutral placeholders (file1, model1). Preview pictures are left out.",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "_rawDownloadAnon": {
-          "type": "sendTo",
-          "command": "rawDownload",
-          "jsonData": "{\"anonymized\":true,\"origin\":\"${data._origin}\"}",
-          "label": "Download raw data, anonymized",
-          "variant": "contained",
-          "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iY3VycmVudENvbG9yIj48cGF0aCBkPSJNNSwyMGgxNHYtMkg1VjIweiBNMTksOWgtNFYzSDl2Nkg1bDcsN0wxOSw5eiIvPjwvc3ZnPg==",
-          "openUrl": true,
-          "window": "_blank",
-          "showProcess": true,
-          "controlStyle": {
-            "fontSize": "1.05rem",
-            "padding": "10px 22px"
-          },
+        "_cardWhat": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 6,
           "lg": 6,
           "xl": 6,
-          "color": "primary"
+          "items": {
+            "_hWhat": {
+              "type": "staticText",
+              "text": "What is recorded",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawWhat1": {
+              "type": "staticText",
+              "text": "• Printer: status, error codes, temperatures, fans, light, Wi-Fi signal strength",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawWhat2": {
+              "type": "staticText",
+              "text": "• ACE: slots with material, colour and remaining amount",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawWhat3": {
+              "type": "staticText",
+              "text": "• Print: progress, layers, times, task number",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawWhat4": {
+              "type": "staticText",
+              "text": "• Versions: printer firmware and slicer",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
         },
-        "_rawBoxFull": {
-          "type": "infoBox",
-          "boxType": "warning",
-          "closeable": false,
-          "title": "Complete – only for yourself",
-          "text": "Contains everything, including serial number, printer key, network addresses and your file names. Never post it.",
+        "_cardPersonal": {
+          "type": "panel",
           "xs": 12,
           "sm": 12,
           "md": 6,
           "lg": 6,
           "xl": 6,
-          "newLine": true
-        },
-        "_rawDownloadFull": {
-          "type": "sendTo",
-          "command": "rawDownload",
-          "jsonData": "{\"anonymized\":false,\"origin\":\"${data._origin}\"}",
-          "label": "Download raw data, complete",
-          "variant": "outlined",
-          "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iY3VycmVudENvbG9yIj48cGF0aCBkPSJNNSwyMGgxNHYtMkg1VjIweiBNMTksOWgtNFYzSDl2Nkg1bDcsN0wxOSw5eiIvPjwvc3ZnPg==",
-          "openUrl": true,
-          "window": "_blank",
-          "showProcess": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6,
-          "newLine": true
-        },
-        "_hShare": {
-          "type": "staticText",
-          "text": "Share",
-          "controlStyle": {
-            "fontSize": "1.15rem",
-            "fontWeight": "bold"
+          "items": {
+            "_hPersonal": {
+              "type": "staticText",
+              "text": "Also contained, personal:",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawPersonal1": {
+              "type": "staticText",
+              "text": "• Serial number, printer key, network addresses",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawPersonal2": {
+              "type": "staticText",
+              "text": "• Names of your print files and models",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            }
           },
-          "style": {
-            "marginTop": "16px"
-          },
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
         },
-        "_rawShare": {
-          "type": "staticText",
-          "text": "Want to help with an error or a new printer model? Upload the anonymized file in the ioBroker forum or attach it to a GitHub issue.",
+        "_cardDownload": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
           "md": 12,
           "lg": 12,
           "xl": 12,
-          "controlStyle": {
-            "fontSize": "1rem"
+          "items": {
+            "_hDownload": {
+              "type": "staticText",
+              "text": "Download",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_colAnon": {
+              "type": "panel",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 6,
+              "xl": 6,
+              "items": {
+                "_rawBoxAnon": {
+                  "type": "infoBox",
+                  "boxType": "ok",
+                  "closeable": false,
+                  "title": "Anonymized – for sharing",
+                  "text": "Serial number, keys, network and account data are removed. File and model names become neutral placeholders (file1, model1). Preview pictures are left out.",
+                  "newLine": true,
+                  "xs": 12,
+                  "sm": 12,
+                  "md": 12,
+                  "lg": 12,
+                  "xl": 12
+                },
+                "_rawDownloadAnon": {
+                  "type": "sendTo",
+                  "command": "rawDownload",
+                  "jsonData": "{\"anonymized\":true,\"origin\":\"${data._origin}\"}",
+                  "label": "Download raw data, anonymized",
+                  "variant": "contained",
+                  "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iY3VycmVudENvbG9yIj48cGF0aCBkPSJNNSwyMGgxNHYtMkg1VjIweiBNMTksOWgtNFYzSDl2Nkg1bDcsN0wxOSw5eiIvPjwvc3ZnPg==",
+                  "openUrl": true,
+                  "window": "_blank",
+                  "showProcess": true,
+                  "controlStyle": {
+                    "fontSize": "1.05rem",
+                    "padding": "10px 22px"
+                  },
+                  "color": "primary",
+                  "newLine": true,
+                  "xs": 12,
+                  "sm": 12,
+                  "md": 12,
+                  "lg": 12,
+                  "xl": 12
+                }
+              }
+            },
+            "_colFull": {
+              "type": "panel",
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 6,
+              "xl": 6,
+              "items": {
+                "_rawBoxFull": {
+                  "type": "infoBox",
+                  "boxType": "warning",
+                  "closeable": false,
+                  "title": "Complete – only for yourself",
+                  "text": "Contains everything, including serial number, printer key, network addresses and your file names. Never post it.",
+                  "newLine": true,
+                  "xs": 12,
+                  "sm": 12,
+                  "md": 12,
+                  "lg": 12,
+                  "xl": 12
+                },
+                "_rawDownloadFull": {
+                  "type": "sendTo",
+                  "command": "rawDownload",
+                  "jsonData": "{\"anonymized\":false,\"origin\":\"${data._origin}\"}",
+                  "label": "Download raw data, complete",
+                  "variant": "outlined",
+                  "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iY3VycmVudENvbG9yIj48cGF0aCBkPSJNNSwyMGgxNHYtMkg1VjIweiBNMTksOWgtNFYzSDl2Nkg1bDcsN0wxOSw5eiIvPjwvc3ZnPg==",
+                  "openUrl": true,
+                  "window": "_blank",
+                  "showProcess": true,
+                  "newLine": true,
+                  "xs": 12,
+                  "sm": 12,
+                  "md": 12,
+                  "lg": 12,
+                  "xl": 12
+                }
+              }
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
           }
         },
-        "_rawLinkGithub": {
-          "type": "staticLink",
-          "label": "Report on GitHub",
-          "href": "https://github.com/hwiedermann/ioBroker.anycubic-cloud/issues/new",
-          "target": "_blank",
-          "button": true,
-          "variant": "outlined",
-          "icon": "web",
+        "_cardShare": {
+          "type": "panel",
           "newLine": true,
           "xs": 12,
           "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "_rawLinkForum": {
-          "type": "staticLink",
-          "label": "ioBroker forum (test thread)",
-          "href": "https://forum.iobroker.net/topic/85723/",
-          "target": "_blank",
-          "button": true,
-          "variant": "outlined",
-          "icon": "web",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
+          "md": 12,
+          "lg": 12,
+          "xl": 12,
+          "items": {
+            "_hShare": {
+              "type": "staticText",
+              "text": "Share",
+              "controlStyle": {
+                "fontSize": "1.05rem",
+                "fontWeight": "bold"
+              },
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawShare": {
+              "type": "staticText",
+              "text": "Want to help with an error or a new printer model? Upload the anonymized file in the ioBroker forum or attach it to a GitHub issue.",
+              "controlStyle": {
+                "fontSize": "0.95rem"
+              },
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 12,
+              "lg": 12,
+              "xl": 12
+            },
+            "_rawLinkGithub": {
+              "type": "staticLink",
+              "label": "Report on GitHub",
+              "href": "https://github.com/hwiedermann/ioBroker.anycubic-cloud/issues/new",
+              "target": "_blank",
+              "button": true,
+              "variant": "outlined",
+              "icon": "web",
+              "newLine": true,
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 4,
+              "xl": 4
+            },
+            "_rawLinkForum": {
+              "type": "staticLink",
+              "label": "ioBroker forum (test thread)",
+              "href": "https://forum.iobroker.net/topic/85723/",
+              "target": "_blank",
+              "button": true,
+              "variant": "outlined",
+              "icon": "web",
+              "xs": 12,
+              "sm": 12,
+              "md": 6,
+              "lg": 4,
+              "xl": 4
+            }
+          },
+          "innerStyle": {
+            "border": "1px solid rgba(128, 128, 128, 0.35)",
+            "borderRadius": "8px",
+            "padding": "4px 8px 12px 8px",
+            "margin": "0"
+          }
         }
       }
     }

@@ -197,6 +197,14 @@ the first are not read yet.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.4.1 (2026-12-15)
+
+- (hwiedermann) Settings page tidied up: the sections of each tab sit in frames, the notifications are split into two columns ("Print" and "Connection and token"), the three notes on the first tab are one info box
+- (hwiedermann) The token field is a password field now, so the token no longer shows in plain text (for example on screenshots)
+- (hwiedermann) Raw data: the note about the automatic switch-off after 7 days only shows when continuous recording is off
+- (hwiedermann) The description in the adapter list names Anycubic printers in general, with ACE Pro and ACE 2 Pro, instead of only the Kobra S1
+- (hwiedermann) The news in the update dialog are listed one change per line, also for 0.3.6 to 0.4.0
+
 ### 0.4.0 (2026-12-13)
 
 - (hwiedermann) Telegram notifications: new tab "Notifications" with the Telegram instance and one switch per event (print finished, aborted, error, paused not by the user, token problem with all-clear, token expires soon, connection lost during a print with all-clear); texts in all ioBroker languages; nothing is sent without a selected instance
