@@ -159,12 +159,12 @@ One device per printer, named by its cloud ID.
 | `status` | idle, downloading, checking, leveling, heating, printing, paused, resuming, finished, stopping, stopped, error |
 | `online`, `busy`, `model`, `firmware`, `firmwareUpdate` | Printer info |
 | `unreachable` | Inverse of `online` (role `indicator.maintenance.unreach`), so vis and iot detect the online state |
-| `light`, `lightBrightness` | Chamber light |
+| `light`, `lightBrightness` | Chamber light (the main light; a second light of type 3, the camera LED of the Kobra 3 V2, is ignored) |
 | `job.*` | File, progress, remaining and elapsed time, layers, filament (mm, g, planned), start, end, pause reason |
 | `temperature.*` | Nozzle and bed, current and target |
 | `fan.*` | Part cooling, auxiliary and ACE fan |
 | `ace.*` | Temperature, humidity, active slot, drying |
-| `ace.slotN.*` | Color, material, SKU, remaining amount in %. `manual` is true for spools entered by hand without RFID; they have no remaining value. |
+| `ace.slotN.*` | Color, material, SKU, remaining amount in %. `manual` is true for spools entered by hand without RFID; they have no remaining value. The same applies to printers that report 0 % for every RFID spool (Kobra 3 V2). |
 | `head.*`, `head.slotN.*` | Kobra X only: the four channels built into the print head, with active slot and the same slot values as the ACE. With an ACE attached, channel 4 is the ACE feed. Created only if the printer reports them. |
 | `usage.last`, `usage.history` | Filament used per slot for the last print and the last 30 prints (JSON) |
 | `event.finished` | true when a print has finished, false when the next one starts |
@@ -197,6 +197,14 @@ the first are not read yet.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.4.2 (2026-12-20)
+
+- (hwiedermann) Light: some printers report a second light (Kobra 3 V2: type 3, which switches with the camera, most likely its LED). `light` and `lightBrightness` now follow only the main light; before they switched with the camera. Kobra S1 unchanged
+- (hwiedermann) Fans: `fan.auxiliary` and `fan.ace` are also taken from the printer's report about once a minute, because the Kobra 3 V2 sends them only there. A fan message without these values no longer empties them
+- (hwiedermann) ACE slots: a printer that reports 0 % for every RFID spool (Kobra 3 V2) has no real measurement, so `remaining` stays empty instead of showing 0 %. As soon as a unit reports a value above 0 (Kobra S1), 0 % is shown as it comes
+- (hwiedermann) Raw data: the day file gets a marker line when the recording starts and stops (adapter start or stop, end of the 7 days), so a gap can be told from a quiet time
+- (hwiedermann) Dependencies: mqtt 5.17.0
+
 ### 0.4.1 (2026-12-15)
 
 - (hwiedermann) Settings page tidied up: the sections of each tab sit in frames, the notifications are split into two columns ("Print" and "Connection and token"), the three notes on the first tab are one info box
@@ -241,11 +249,6 @@ the first are not read yet.
 ### 0.3.5 (2026-10-08)
 
 - (hwiedermann) ACE humidity no longer jumps to a fixed cloud value (e.g. 22 %) with every REST resync, only MQTT reports the real value
-
-### 0.3.4 (2026-10-08)
-
-- (hwiedermann) ACE temperature no longer drops to a fixed cloud value (e.g. 30 °C) with every REST resync, only MQTT reports the real value
-- (hwiedermann) Printer is shown online again right after waking up from sleep (`lastWill/onlineReport` with state `online`)
 
 [Older changes](CHANGELOG_OLD.md)
 

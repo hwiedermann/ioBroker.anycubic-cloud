@@ -162,12 +162,12 @@ Ein Gerät je Drucker, benannt nach seiner Cloud-ID.
 | `status` | idle, downloading, checking, leveling, heating, printing, paused, resuming, finished, stopping, stopped, error |
 | `online`, `busy`, `model`, `firmware`, `firmwareUpdate` | Druckerdaten |
 | `unreachable` | Umkehrung von `online` (Rolle `indicator.maintenance.unreach`), damit vis und iot den Online-Zustand erkennen |
-| `light`, `lightBrightness` | Innenbeleuchtung |
+| `light`, `lightBrightness` | Innenbeleuchtung (das Hauptlicht; ein zweites Licht vom Typ 3, die Kamera-LED des Kobra 3 V2, wird ignoriert) |
 | `job.*` | Datei, Fortschritt, Rest- und Laufzeit, Schichten, Filament (mm, g, geplant), Start, Ende, Pause-Grund |
 | `temperature.*` | Düse und Bett, Ist und Soll |
 | `fan.*` | Bauteil-, Hilfs- und ACE-Lüfter |
 | `ace.*` | Temperatur, Feuchte, aktiver Slot, Trocknen |
-| `ace.slotN.*` | Farbe, Material, SKU, Restmenge in %. `manual` ist true bei Rollen, die am Drucker von Hand eingetragen wurden (ohne RFID); sie haben keinen Restwert. |
+| `ace.slotN.*` | Farbe, Material, SKU, Restmenge in %. `manual` ist true bei Rollen, die am Drucker von Hand eingetragen wurden (ohne RFID); sie haben keinen Restwert. Das gilt auch für Drucker, die für jede RFID-Rolle 0 % melden (Kobra 3 V2). |
 | `head.*`, `head.slotN.*` | Nur Kobra X: die vier Kanäle im Druckkopf, mit aktivem Slot und denselben Slot-Werten wie bei der ACE. Mit angeschlossener ACE ist Kanal 4 die ACE-Zuführung. Wird nur angelegt, wenn der Drucker sie meldet. |
 | `usage.last`, `usage.history` | Filamentverbrauch je Slot für den letzten Druck und die letzten 30 Drucke (JSON) |
 | `event.finished` | true, wenn ein Druck fertig ist, false beim nächsten Start |
