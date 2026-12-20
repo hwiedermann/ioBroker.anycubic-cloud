@@ -815,6 +815,7 @@ class AnycubicCloud extends utils.Adapter {
         await mkdir(this.rawDir(), { recursive: true });
         await this.rawRotate();
         this.rawOn = true;
+        this.rawNote(continuous ? 'recording started (continuous)' : 'recording started');
         this.rawFlushTimer = this.setInterval(() => void this.rawFlush(), RAW_FLUSH);
         if (continuous) {
             await this.setState('info.rawRecording', rawStatus('continuous', this.lang), true);
@@ -829,12 +830,18 @@ class AnycubicCloud extends utils.Adapter {
 
     /* end of the period: keep what was recorded, switch the option off in the settings (the instance restarts) */
     private async rawStop() {
+        this.rawNote('recording stopped (7 days over)');
         this.rawOn = false;
         await this.rawFlush();
         this.log.info('Raw recording switched itself off after 7 days; the recorded days are kept for download');
         await this.setState('info.rawSince', '', true);
         await this.setState('info.rawRecording', rawStatus('off', this.lang), true);
         await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, { native: { rawEnabled: false } });
+    }
+
+    /* a marker line in the day file, so gaps (adapter restart, end of the period) can be told from quiet times */
+    private rawNote(note: string) {
+        this.rawAdd(`${JSON.stringify({ t: new Date().toISOString(), note })}\n`);
     }
 
     private rawAdd(line: string) {
@@ -954,6 +961,9 @@ class AnycubicCloud extends utils.Adapter {
             }
             if (this.rawOffTimer) {
                 this.clearTimeout(this.rawOffTimer);
+            }
+            if (this.rawOn) {
+                this.rawNote('recording stopped (adapter stopped)');
             }
             if (this.rawBuf.length) {
                 try {

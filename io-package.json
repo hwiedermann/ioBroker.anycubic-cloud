@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "anycubic-cloud",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "news": {
+      "0.4.2": {
+        "en": "Light: on printers with a second light (Kobra 3 V2, camera LED) the light follows only the main light\nFans: auxiliary and ACE fan are also read from the minute report (Kobra 3 V2) and no longer emptied\nACE slots: when a printer reports 0 % for every RFID spool (Kobra 3 V2), the remaining amount stays empty\nRaw data: marker lines when the recording starts and stops\nDependencies: mqtt 5.17.0",
+        "de": "Licht: Bei Druckern mit zweitem Licht (Kobra 3 V2, Kamera-LED) folgt das Licht nur noch dem Hauptlicht\nLüfter: Hilfs- und ACE-Lüfter werden auch aus dem Minutenbericht gelesen (Kobra 3 V2) und nicht mehr geleert\nACE-Slots: Meldet ein Drucker für jede RFID-Rolle 0 % (Kobra 3 V2), bleibt die Restmenge leer\nRohdaten: Markierungszeilen beim Start und Ende des Mitschnitts\nAbhängigkeiten: mqtt 5.17.0",
+        "ru": "Свет: у принтеров со вторым источником света (Kobra 3 V2, светодиод камеры) свет следует только основному освещению\nВентиляторы: вспомогательный вентилятор и вентилятор ACE также считываются из ежеминутного отчёта (Kobra 3 V2) и больше не сбрасываются\nСлоты ACE: если принтер сообщает 0 % для каждой RFID-катушки (Kobra 3 V2), остаток остаётся пустым\nНеобработанные данные: строки-метки при начале и окончании записи\nЗависимости: mqtt 5.17.0",
+        "pt": "Luz: em impressoras com uma segunda luz (Kobra 3 V2, LED da câmara) a luz segue apenas a luz principal\nVentoinhas: a ventoinha auxiliar e a do ACE também são lidas do relatório por minuto (Kobra 3 V2) e já não são esvaziadas\nSlots do ACE: quando uma impressora indica 0 % para cada bobina RFID (Kobra 3 V2), a quantidade restante fica vazia\nDados brutos: linhas de marcação no início e no fim da gravação\nDependências: mqtt 5.17.0",
+        "nl": "Licht: bij printers met een tweede lamp (Kobra 3 V2, camera-led) volgt het licht alleen de hoofdverlichting\nVentilatoren: hulp- en ACE-ventilator worden ook uit het minuutrapport gelezen (Kobra 3 V2) en niet meer leeggemaakt\nACE-slots: als een printer voor elke RFID-spoel 0 % meldt (Kobra 3 V2), blijft de restmenge leeg\nRuwe data: markeringsregels bij start en einde van de opname\nAfhankelijkheden: mqtt 5.17.0",
+        "fr": "Éclairage : sur les imprimantes avec un second éclairage (Kobra 3 V2, LED de la caméra), l'éclairage suit uniquement l'éclairage principal\nVentilateurs : le ventilateur auxiliaire et celui de l'ACE sont aussi lus dans le rapport minute (Kobra 3 V2) et ne sont plus vidés\nEmplacements ACE : si une imprimante indique 0 % pour chaque bobine RFID (Kobra 3 V2), la quantité restante reste vide\nDonnées brutes : lignes de repère au début et à la fin de l'enregistrement\nDépendances : mqtt 5.17.0",
+        "it": "Luce: sulle stampanti con una seconda luce (Kobra 3 V2, LED della fotocamera) la luce segue solo la luce principale\nVentole: la ventola ausiliaria e quella dell'ACE vengono lette anche dal rapporto al minuto (Kobra 3 V2) e non vengono più svuotate\nSlot ACE: se una stampante segnala 0 % per ogni bobina RFID (Kobra 3 V2), la quantità residua resta vuota\nDati grezzi: righe di marcatura all'inizio e alla fine della registrazione\nDipendenze: mqtt 5.17.0",
+        "es": "Luz: en impresoras con una segunda luz (Kobra 3 V2, LED de la cámara) la luz sigue solo a la luz principal\nVentiladores: el ventilador auxiliar y el del ACE también se leen del informe por minuto (Kobra 3 V2) y ya no se vacían\nRanuras del ACE: si una impresora indica 0 % para cada bobina RFID (Kobra 3 V2), la cantidad restante queda vacía\nDatos sin procesar: líneas de marca al iniciar y al terminar la grabación\nDependencias: mqtt 5.17.0",
+        "pl": "Światło: w drukarkach z drugim światłem (Kobra 3 V2, dioda kamery) światło podąża tylko za oświetleniem głównym\nWentylatory: wentylator pomocniczy i wentylator ACE są też odczytywane z raportu minutowego (Kobra 3 V2) i nie są już czyszczone\nSloty ACE: gdy drukarka zgłasza 0 % dla każdej szpuli RFID (Kobra 3 V2), pozostała ilość pozostaje pusta\nSurowe dane: wiersze znaczników przy rozpoczęciu i zakończeniu zapisu\nZależności: mqtt 5.17.0",
+        "uk": "Світло: у принтерах із другим джерелом світла (Kobra 3 V2, світлодіод камери) світло відповідає лише основному освітленню\nВентилятори: допоміжний вентилятор і вентилятор ACE також зчитуються з щохвилинного звіту (Kobra 3 V2) і більше не скидаються\nСлоти ACE: якщо принтер повідомляє 0 % для кожної RFID-котушки (Kobra 3 V2), залишок лишається порожнім\nНеоброблені дані: рядки-позначки на початку та в кінці запису\nЗалежності: mqtt 5.17.0",
+        "zh-cn": "灯光：对于有第二个灯的打印机（Kobra 3 V2，摄像头 LED），灯光只跟随主照明\n风扇：辅助风扇和 ACE 风扇也从每分钟报告中读取（Kobra 3 V2），不再被清空\nACE 料槽：如果打印机对每个 RFID 料卷都报告 0 %（Kobra 3 V2），剩余量保持为空\n原始数据：记录开始和结束时写入标记行\n依赖项：mqtt 5.17.0"
+      },
       "0.4.1": {
         "en": "Settings page tidied up: sections in frames, notifications in two columns\nThe token field is masked like a password\nRaw data: the warning about the automatic switch-off only shows when continuous recording is off\nDescription in the adapter list: Anycubic printers in general, with ACE Pro and ACE 2 Pro\nChanges in the update dialog are listed one per line",
         "de": "Einstellungsseite aufgeräumt: Abschnitte in Rahmen, Benachrichtigungen zweispaltig\nDas Token-Feld wird wie ein Passwort verdeckt\nRohdaten: Der Hinweis auf das automatische Ausschalten erscheint nur, wenn fortlaufend mitschreiben aus ist\nBeschreibung in der Adapterliste: Anycubic-Drucker allgemein, mit ACE Pro und ACE 2 Pro\nDie Änderungen im Update-Dialog stehen als Liste, eine Zeile je Änderung",
@@ -80,19 +93,6 @@
         "pl": "Wilgotność ACE nie skacze już co 10 minut do stałej wartości z chmury (np. 22 %)",
         "uk": "Вологість ACE більше не стрибає кожні 10 хвилин до фіксованого значення з хмари (наприклад, 22 %)",
         "zh-cn": "ACE 湿度不再每 10 分钟跳回云端的固定值（例如 22 %）"
-      },
-      "0.3.4": {
-        "en": "ACE temperature no longer drops to a fixed cloud value (e.g. 30 °C) every 10 minutes\nPrinter is shown online again right after waking up from sleep",
-        "de": "Die ACE-Temperatur fällt nicht mehr alle 10 Minuten auf einen festen Cloud-Wert (z. B. 30 °C)\nDer Drucker wird nach dem Aufwachen aus dem Ruhemodus sofort wieder als online angezeigt",
-        "ru": "Температура ACE больше не падает каждые 10 минут до фиксированного значения из облака (например, 30 °C)\nПринтер снова отображается в сети сразу после выхода из спящего режима",
-        "pt": "A temperatura do ACE já não cai a cada 10 minutos para um valor fixo da nuvem (p. ex. 30 °C)\nA impressora volta a aparecer online logo após sair do modo de suspensão",
-        "nl": "De ACE-temperatuur valt niet meer elke 10 minuten terug naar een vaste cloudwaarde (bijv. 30 °C)\nDe printer wordt na het ontwaken uit de slaapstand direct weer als online getoond",
-        "fr": "La température de l'ACE ne retombe plus toutes les 10 minutes à une valeur fixe du cloud (p. ex. 30 °C)\nL'imprimante est de nouveau affichée en ligne dès sa sortie de veille",
-        "it": "La temperatura dell'ACE non scende più ogni 10 minuti a un valore fisso del cloud (ad es. 30 °C)\nLa stampante risulta di nuovo online subito dopo il risveglio dalla modalità di sospensione",
-        "es": "La temperatura del ACE ya no cae cada 10 minutos a un valor fijo de la nube (p. ej., 30 °C)\nLa impresora vuelve a mostrarse en línea justo después de salir del modo de suspensión",
-        "pl": "Temperatura ACE nie spada już co 10 minut do stałej wartości z chmury (np. 30 °C)\nDrukarka jest ponownie widoczna jako online zaraz po wybudzeniu z uśpienia",
-        "uk": "Температура ACE більше не падає кожні 10 хвилин до фіксованого значення з хмари (наприклад, 30 °C)\nПринтер знову відображається в мережі одразу після виходу зі сплячого режиму",
-        "zh-cn": "ACE 温度不再每 10 分钟跌回云端的固定值（例如 30 °C）\n打印机从睡眠中唤醒后会立即重新显示为在线"
       }
     },
     "titleLang": {

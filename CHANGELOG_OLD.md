@@ -1,4 +1,9 @@
 # Older changes
+## 0.3.4 (2026-10-08)
+
+- (hwiedermann) ACE temperature no longer drops to a fixed cloud value (e.g. 30 °C) with every REST resync, only MQTT reports the real value
+- (hwiedermann) Printer is shown online again right after waking up from sleep (`lastWill/onlineReport` with state `online`)
+
 ## 0.3.3 (2026-10-05)
 
 - (hwiedermann) Name and role of existing objects are updated on start, not only when a new value arrives

@@ -148,6 +148,9 @@ export class PrinterModel {
     private slots: Slot[] = []; // ACE
     private headSlots: Slot[] = []; // rack in the print head (Kobra X)
     private units = new Set<Unit>(); // units the printer has reported
+    /* units whose RFID spools have reported a remaining amount above 0 (Kobra S1). The Kobra 3 V2 reports 0 % for
+       every RFID spool, which is no measurement: until a unit has shown a real value, 0 stays empty. */
+    private measures = new Set<Unit>();
     private taskId = '';
     private file = '';
     private mm = 0;
@@ -341,13 +344,22 @@ export class PrinterModel {
                 this.temperatures(a, d);
                 break;
             case 'fan':
-                this.set(a, 'fan.part', num(d.fan_speed_pct));
-                this.set(a, 'fan.auxiliary', num(d.aux_fan_speed_pct));
-                this.set(a, 'fan.ace', num(d.box_fan_level));
+                this.fans(a, d);
+                break;
+            case 'info':
+                /* info/report (about once a minute): the Kobra 3 V2 sends the auxiliary and ACE fan only here, its fan
+                   messages hold just the part cooling fan. The part fan stays with the fan messages (more recent). */
+                if (m.action === 'report') {
+                    this.fans(a, d, false);
+                }
                 break;
             case 'light': {
-                const l = Array.isArray(d.lights) ? d.lights[0] : d;
-                if (l && 'status' in l) {
+                /* lights: [{ type, status, brightness }] or one such object. Seen: Kobra S1 type 2 (the only light),
+                   Kobra 3 V2 type 1 (main light) and type 3 (switches with the camera, most likely its LED).
+                   So type 3 is skipped; without a type the object is the light (previous behaviour). */
+                const all = Array.isArray(d.lights) ? d.lights : [d];
+                const l = all.find((x: any) => x && 'status' in x && x.type !== 3);
+                if (l) {
                     this.set(a, 'light', l.status === 1);
                     this.set(a, 'lightBrightness', num(l.brightness));
                 }
@@ -412,6 +424,19 @@ export class PrinterModel {
                 break;
         }
         return a;
+    }
+
+    /* only the fields the message holds: a message without a fan must not empty its value */
+    private fans(a: Write[], d: any, part = true) {
+        if (part && 'fan_speed_pct' in d) {
+            this.set(a, 'fan.part', num(d.fan_speed_pct));
+        }
+        if ('aux_fan_speed_pct' in d) {
+            this.set(a, 'fan.auxiliary', num(d.aux_fan_speed_pct));
+        }
+        if ('box_fan_level' in d) {
+            this.set(a, 'fan.ace', num(d.box_fan_level));
+        }
     }
 
     private print(a: Write[], m: any, d: any, now: number) {
@@ -678,6 +703,11 @@ export class PrinterModel {
     private slotsOf(a: Write[], unit: Unit, b: any) {
         const list = unit === 'head' ? this.headSlots : this.slots;
         for (const s of Array.isArray(b.slots) ? b.slots : []) {
+            if (s?.edit_status !== 1 && Number(s?.consumables_percent) > 0) {
+                this.measures.add(unit);
+            }
+        }
+        for (const s of Array.isArray(b.slots) ? b.slots : []) {
             const i = Number(s.index);
             if (!(i >= 0 && i < 16)) {
                 continue;
@@ -691,7 +721,7 @@ export class PrinterModel {
                 color: 'color' in s ? hex(s.color) : old.color,
                 material: s.type ?? old.material,
                 sku: manual ? '' : (s.sku ?? old.sku),
-                remaining: manual && !percent ? null : percent,
+                remaining: !percent && (manual || !this.measures.has(unit)) ? null : percent,
                 manual,
             };
             list[i] = slot;
