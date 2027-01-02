@@ -36,11 +36,21 @@ export interface Plan {
     taskId: string;
     grams: number[];
     material: string;
+    fromProject?: boolean; // from the project list instead of PrintStart
+}
+/* Printed mm per slot, measured at the slot changes. slot/from = slot being fed (1..n, 0 = unknown) and the mm at
+   which it was loaded, mm = closed sections by slot index. Changes only on a slot change. */
+export interface Fed {
+    slot: number;
+    from: number;
+    mm: number[];
 }
 export interface JobMemo {
     taskId: string;
     start: string | null;
     remaining: (number | null)[];
+    fed?: Fed;
+    plannedG?: number | null; // estimate_weight of PrintStart for this job
 }
 
 const STATUS: Record<string, string> = {
@@ -154,6 +164,10 @@ export class PrinterModel {
     private taskId = '';
     private file = '';
     private mm = 0;
+    private fed: Fed = { slot: 0, from: 0, mm: [] };
+    private tracked = false; // the whole job was followed over MQTT, so the measured mm per slot are complete
+    private started: { taskId: string; grams: number } | null = null; // planned total from PrintStart
+    private failed: { taskId: string; progress: number } | null = null; // failed job, see lateAfterFailure()
 
     constructor(memo?: { plan?: Plan | null; history?: Usage[]; job?: JobMemo }) {
         this.plan = memo?.plan ?? null;
@@ -162,6 +176,10 @@ export class PrinterModel {
             this.taskId = memo.job.taskId;
             this.jobStart = memo.job.start;
             this.remainingAtStart = memo.job.remaining;
+            this.fed = memo.job.fed ?? this.fed;
+            if (memo.job.plannedG) {
+                this.started = { taskId: memo.job.taskId, grams: memo.job.plannedG };
+            }
         }
     }
 
@@ -173,6 +191,8 @@ export class PrinterModel {
                 taskId: this.taskId,
                 start: this.jobStart,
                 remaining: this.remainingAtStart,
+                fed: this.fed,
+                plannedG: this.started?.taskId === this.taskId ? this.started.grams : null,
             },
         };
     }
@@ -229,7 +249,7 @@ export class PrinterModel {
             this.box(a, 'head', boxes.head, true);
         }
         const p = i.project;
-        if (p && p.print_status === 1) {
+        if (p && p.print_status === 1 && !this.lateAfterFailure(String(p.task_id ?? ''), p.progress)) {
             /* a print is running: take over the job values, derive the status from pause */
             this.jobBegin(a, String(p.task_id ?? ''), p.name ?? '', Date.now() - (Number(p.print_time) || 0) * 60_000);
             this.set(a, 'status', p.pause ? 'paused' : (this.values.get('status') as string) || 'printing');
@@ -241,9 +261,12 @@ export class PrinterModel {
                 total_layers: p.total_layers,
                 supplies_usage: p.supplies_usage,
             });
+            /* estimate_supplies_usage_g can hold only the first slot of a multi-color print (seen: Kobra 3 V2), so the
+               total of PrintStart and the slicer plan come first */
             const plannedG =
-                Number(p.estimate_supplies_usage_g) ||
-                (this.plan?.taskId === this.taskId ? this.plan.grams.reduce((x, y) => x + y, 0) : 0);
+                (this.started?.taskId === this.taskId ? this.started.grams : 0) ||
+                (this.plan?.taskId === this.taskId ? this.plan.grams.reduce((x, y) => x + y, 0) : 0) ||
+                Number(p.estimate_supplies_usage_g);
             if (plannedG) {
                 this.set(a, 'job.filamentPlannedG', Math.round(plannedG * 100) / 100);
             }
@@ -257,7 +280,7 @@ export class PrinterModel {
 
     /* Slicer plan from getProjects (slice_result "filament used [g]"), in case PrintStart was missed */
     planFromProject(p: any) {
-        if (!p || this.plan?.taskId === String(p.taskid)) {
+        if (!p || (this.plan?.taskId === String(p.taskid) && this.plan.grams.some(g => g > 0))) {
             return;
         }
         try {
@@ -269,8 +292,9 @@ export class PrinterModel {
                     .map((x: any) => x.material_type)
                     .filter(Boolean)
                     .join(';') || String(sp?.filament_type ?? '');
-            if (Array.isArray(g)) {
-                this.plan = { taskId: String(p.taskid), grams: g.map(Number), material };
+            const grams = Array.isArray(g) ? g.map(Number) : [];
+            if (grams.some(x => x > 0) && grams.every(x => !isNaN(x))) {
+                this.plan = { taskId: String(p.taskid), grams, material, fromProject: true };
             }
         } catch {
             /* no plan */
@@ -300,6 +324,7 @@ export class PrinterModel {
         if (!result) {
             return a; // still running or an unknown status → nothing to catch up
         }
+        this.tracked = false; // the end was missed, so the measured mm are incomplete
         this.planFromProject(p); // plan may be needed for the usage of a finished print
         this.set(a, 'status', result);
         this.set(a, 'statusRaw', `project/print_status/${p.print_status}`);
@@ -330,6 +355,9 @@ export class PrinterModel {
                 break;
             case 'status':
                 if (m.action === 'workReport') {
+                    if (m.state === 'free') {
+                        this.failed = null;
+                    }
                     this.set(a, 'busy', m.state === 'busy');
                 }
                 if (m.action === 'onlineReport') {
@@ -384,7 +412,7 @@ export class PrinterModel {
                     /* autoUpdateInfo: { id, loaded_slot } of one unit */
                     const u = unitOf(d);
                     if (u) {
-                        this.set(a, `${u}.activeSlot`, Number(d.loaded_slot) + 1);
+                        this.setSlot(a, u, Number(d.loaded_slot) + 1);
                     }
                 }
                 break;
@@ -395,7 +423,7 @@ export class PrinterModel {
                 if (m.action === 'auto' && typeof d.current_filament === 'string' && this.units.size === 1) {
                     const [b, s] = d.current_filament.split('-').map(x => Number(x));
                     if (b === 0 && s >= 0 && s < 16) {
-                        this.set(a, `${[...this.units][0]}.activeSlot`, s + 1);
+                        this.setSlot(a, [...this.units][0], s + 1);
                     }
                 }
                 break;
@@ -405,14 +433,17 @@ export class PrinterModel {
                         .replace(/g\s*$/i, '')
                         .split(',')
                         .map(x => Number(x.trim()));
-                    if (g.length && g.every(x => !isNaN(x))) {
+                    /* the field can be empty (Kobra 3 V2, reprints on the S1): that is no plan, not a plan of 0 g */
+                    if (g.some(x => x > 0) && g.every(x => !isNaN(x))) {
                         this.plan = {
                             taskId: String(d.taskid),
                             grams: g,
                             material: String(d.print_filaments ?? ''),
                         };
                     }
-                    this.set(a, 'job.filamentPlannedG', num(d.estimate_weight));
+                    const total = num(d.estimate_weight);
+                    this.started = total ? { taskId: String(d.taskid), grams: total } : null;
+                    this.set(a, 'job.filamentPlannedG', total);
                     if (d.storage_total) {
                         this.set(
                             a,
@@ -439,11 +470,30 @@ export class PrinterModel {
         }
     }
 
+    /* The Kobra S1 reports "printing" once more right after "failed" (seen with code 10409, same task id, same progress).
+       Taken over, the print would count as running again and switching the printer off as a lost connection. So
+       "printing" of the failed job is skipped until the progress rises above the value at the failure; anything else
+       (another task, a preparation phase, resume, printer free) ends this at once. */
+    private lateAfterFailure(taskId: string, progress: unknown): boolean {
+        if (this.failed && (taskId !== this.failed.taskId || Number(progress) > this.failed.progress)) {
+            this.failed = null;
+        }
+        return !!this.failed;
+    }
+
     private print(a: Write[], m: any, d: any, now: number) {
         const state = String(m.state);
         const tid = d.taskid ? String(d.taskid) : this.taskId;
+        if (state === 'printing') {
+            if (this.lateAfterFailure(tid, d.progress)) {
+                return;
+            }
+        } else if (STATUS[state] && state !== 'failed') {
+            this.failed = null;
+        }
         if (tid && tid !== this.taskId && state !== 'finished' && state !== 'stoped') {
             this.jobBegin(a, tid, d.display_filename ?? d.filename ?? '', now);
+            this.tracked = true;
         }
         if (d.display_filename || d.filename) {
             this.file = String(d.display_filename ?? d.filename).replace(/\.gcode$/i, '');
@@ -463,7 +513,8 @@ export class PrinterModel {
             this.set(a, 'job.downloadProgress', num(d.progress));
         }
         if (JOB_VALUES_VALID.has(state)) {
-            this.jobValues(a, d);
+            /* "failed" comes without values: the progress reached stays */
+            this.jobValues(a, d, state === 'failed');
         } else if (state === 'updated' && this.taskId && JOB_RUNNING.has(String(this.values.get('status')))) {
             /* Kobra X: progress between the reports, without task id and often only some of the fields */
             this.jobValues(a, d, true);
@@ -479,6 +530,9 @@ export class PrinterModel {
             this.set(a, 'job.pauseCode', 0);
             this.set(a, 'job.pauseReason', '');
         }
+        if (state === 'failed') {
+            this.failed = { taskId: this.taskId, progress: Number(this.values.get('job.progress')) || 0 };
+        }
         if (RESULT[state]) {
             this.jobEnd(a, RESULT[state], now);
         }
@@ -491,6 +545,8 @@ export class PrinterModel {
         this.taskId = taskId;
         this.jobStart = iso(now);
         this.mm = 0;
+        this.tracked = false;
+        this.fed = { slot: Math.max(0, this.feed().active + 1), from: 0, mm: [] };
         this.remainingAtStart = this.feed().slots.map(s => s.remaining);
         this.set(a, 'job.taskId', taskId);
         this.set(a, 'job.start', this.jobStart);
@@ -500,6 +556,12 @@ export class PrinterModel {
         this.set(a, 'job.models', '');
         this.set(a, 'job.filamentMm', 0);
         this.set(a, 'job.filamentG', 0);
+        /* the printer sends these only from the first layer on, until then they would show the previous print */
+        this.set(a, 'job.progress', 0);
+        this.set(a, 'job.layer', 0);
+        this.set(a, 'job.layerTotal', 0);
+        this.set(a, 'job.elapsedTime', 0);
+        this.set(a, 'job.remainingTime', 0);
         if (file) {
             this.set(a, 'job.file', file.replace(/\.gcode$/i, ''));
         }
@@ -526,7 +588,7 @@ export class PrinterModel {
             unit = [...this.units][0];
         }
         if (unit) {
-            this.set(a, `${unit}.activeSlot`, ch);
+            this.setSlot(a, unit, ch);
         }
     }
 
@@ -560,13 +622,35 @@ export class PrinterModel {
         };
     }
 
+    /* loaded slot reported by the printer over MQTT (0 = none) */
+    private setSlot(a: Write[], unit: Unit, slot: number) {
+        this.set(a, `${unit}.activeSlot`, slot);
+        /* 0 only occurs between two slots or after the print, the filament used so far stays with the last slot.
+           mm printed before the first known slot belong to that slot. */
+        if (unit !== this.feed().unit || !(slot > 0) || slot === this.fed.slot) {
+            return;
+        }
+        const f = this.fed;
+        this.fed = f.slot ? { slot, from: this.mm, mm: this.fedMm() } : { ...f, slot };
+    }
+
+    /* printed mm by slot index, including the section still running */
+    private fedMm(): number[] {
+        const { slot, from, mm } = this.fed;
+        const out = Array.from({ length: Math.max(mm.length, slot) }, (_, i) => mm[i] ?? 0);
+        if (slot) {
+            out[slot - 1] += Math.max(0, this.mm - from);
+        }
+        return out;
+    }
+
     private mainMaterial(): string {
-        if (this.plan?.taskId === this.taskId) {
+        if (this.plan?.taskId === this.taskId && this.plan.grams.length > 1) {
             const i = this.plan.grams.indexOf(Math.max(...this.plan.grams));
             return this.feed().slots[i]?.material || this.plan.material.split(';')[0] || 'PLA';
         }
-        const f = this.feed();
-        return f.slots[f.active]?.material || 'PLA';
+        const plan = this.plan?.taskId === this.taskId ? this.plan.material.split(';')[0] : '';
+        return this.feed().slots[this.fed.slot - 1]?.material || plan || 'PLA';
     }
 
     private jobEnd(a: Write[], result: Usage['result'], now: number) {
@@ -588,26 +672,54 @@ export class PrinterModel {
         }
     }
 
-    /* Usage per slot: finished → slicer plan; aborted → printed mm × g/mm, split by the planned shares.
-       Without a plan everything goes to the active slot. */
+    /* Usage per slot: finished → slicer plan; aborted → printed mm × g/mm, by the mm measured per slot if the plan uses
+       several slots and the whole job was followed, otherwise split by the planned shares.
+       A plan with a single value does not name the slot: it is split by the mm measured per slot.
+       Without a plan the measured mm × g/mm count. They also go before a plan from the project list, as long as the
+       whole job was followed. */
     private usage(result: Usage['result'], end: string): Usage | null {
-        const plan = this.plan?.taskId === this.taskId ? this.plan.grams : null;
+        const byMm = this.fedMm();
+        /* after a restart without a new mm value the running section is unknown */
+        const measured = this.mm >= this.fed.from ? byMm.reduce((s, x) => s + x, 0) : 0;
+        let plan = this.plan?.taskId === this.taskId ? this.plan.grams : null;
+        if (plan && this.plan?.fromProject && this.tracked && measured > 0) {
+            plan = null;
+        }
+        if (plan?.length === 1 && (this.units.size || this.fed.slot)) {
+            const total = plan[0];
+            if (measured > 0) {
+                plan = byMm.map(x => (total * x) / measured);
+            } else if (this.fed.slot) {
+                plan = Array.from({ length: this.fed.slot }, (_, i) => (i === this.fed.slot - 1 ? total : 0));
+            } else {
+                return null; // slot unknown: better no entry than a wrong one
+            }
+        }
         const actual = this.mm * gramsPerMm(this.mainMaterial());
         let grams: number[];
         let planned: number[];
         let source: Usage['source'];
-        if (plan && plan.some(g => g > 0)) {
+        /* the colors of an aborted print are not used up evenly, so what was really fed counts. With ACE and rack
+           (Kobra X) the changes of the second unit are not measured, there the planned shares stay. */
+        const fed =
+            result !== 'finished' && this.tracked && this.units.size < 2 && plan && plan.filter(g => g > 0).length > 1
+                ? byMm.map((x, i) => x * gramsPerMm(this.feed().slots[i]?.material || this.mainMaterial()))
+                : [];
+        if (plan && fed.some(g => g > 0)) {
+            grams = fed;
+            planned = plan;
+            source = 'mm';
+        } else if (plan && plan.some(g => g > 0)) {
             const sum = plan.reduce((s, g) => s + g, 0);
             const factor = result === 'finished' ? 1 : Math.min(1, actual / sum);
             grams = plan.map(g => g * factor);
             planned = plan;
             source = result === 'finished' ? 'plan' : 'mm';
         } else {
-            const { active } = this.feed();
-            if (active < 0 || !actual) {
+            if (!measured) {
                 return null;
             }
-            grams = this.feed().slots.map((_, i) => (i === active ? actual : 0));
+            grams = byMm.map((x, i) => x * gramsPerMm(this.feed().slots[i]?.material || 'PLA'));
             planned = grams.map(() => 0);
             source = 'mm';
         }
@@ -662,16 +774,23 @@ export class PrinterModel {
     /* fromRest: /v2/printer/info reports multi_color_box.temp and .humidity as fixed values (seen: 30–34 °C and 22 %
        while the ACE dried at 65 °C with 15–17 %, unchanged while the printer cooled down) — only MQTT reports the real
        values. Take the REST values only as long as there is no value at all yet.
+       The same goes for loaded_slot: it is the cloud's copy, which goes stale during a print (seen: Kobra S1 0 instead
+       of 3 for a whole print, Kobra 3 V2 the previous slot). After a restart during a print the slot last seen counts.
        head (rack in the print head of a Kobra X): only slots and the loaded slot; it reports temp/humidity 0 (no
-       sensors) and does not dry. Its loaded_slot via REST is the cloud's copy, which goes stale during a print
-       (hass-anycubic #34), so REST sets it only while there is no value yet. */
+       sensors) and does not dry. */
     private box(a: Write[], unit: Unit, b: any, fromRest = false) {
         const restOnlyIfEmpty = (id: string) => !fromRest || !this.values.has(id);
         this.units.add(unit);
-        if (unit === 'head') {
-            if ('loaded_slot' in b && restOnlyIfEmpty('head.activeSlot')) {
-                this.set(a, 'head.activeSlot', Number(b.loaded_slot) + 1); // 0 = none
+        if ('loaded_slot' in b) {
+            const slot = Number(b.loaded_slot) + 1; // 0 = none
+            if (!fromRest) {
+                this.setSlot(a, unit, slot);
+            } else if (!this.values.has(`${unit}.activeSlot`)) {
+                const last = this.hasOpenJob() && unit === this.feed().unit ? this.fed.slot : 0;
+                this.set(a, `${unit}.activeSlot`, last || slot);
             }
+        }
+        if (unit === 'head') {
             this.slotsOf(a, unit, b);
             return;
         }
@@ -680,9 +799,6 @@ export class PrinterModel {
         }
         if ('humidity' in b && restOnlyIfEmpty('ace.humidity')) {
             this.set(a, 'ace.humidity', num(b.humidity));
-        }
-        if ('loaded_slot' in b) {
-            this.set(a, 'ace.activeSlot', Number(b.loaded_slot) + 1); // 0 = none
         }
         if ('auto_feed' in b) {
             this.set(a, 'ace.autoFeed', b.auto_feed === 1);
@@ -714,14 +830,14 @@ export class PrinterModel {
             }
             const old = list[i] ?? NO_SLOT;
             /* edit_status 1 = entered by hand at the printer (spool without RFID): the SKU is a leftover and
-               consumables_percent is 0, which is not a measurement, so the remaining amount stays empty */
+               consumables_percent (0 or a flat 100) is no measurement, so the remaining amount stays empty */
             const manual = 'edit_status' in s ? s.edit_status === 1 : old.manual;
             const percent = 'consumables_percent' in s ? num(s.consumables_percent) : old.remaining;
             const slot = {
                 color: 'color' in s ? hex(s.color) : old.color,
                 material: s.type ?? old.material,
                 sku: manual ? '' : (s.sku ?? old.sku),
-                remaining: !percent && (manual || !this.measures.has(unit)) ? null : percent,
+                remaining: manual || (!percent && !this.measures.has(unit)) ? null : percent,
                 manual,
             };
             list[i] = slot;
