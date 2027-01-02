@@ -257,4 +257,4 @@ the first are not read yet.
 GPL-3.0-or-later, see [LICENSE](LICENSE) and [COPYING](COPYING). Based on findings of the
 [anycubic-cloud-api](https://pypi.org/project/anycubic-cloud-api/) project (GPL-3.0).
 
-Copyright (c) 2026 Hendrik <iobroker@hwiedermann.de>
+Copyright (c) 2026-2027 Hendrik <iobroker@hwiedermann.de>
