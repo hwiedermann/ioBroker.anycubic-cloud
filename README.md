@@ -164,7 +164,7 @@ One device per printer, named by its cloud ID.
 | `temperature.*` | Nozzle and bed, current and target |
 | `fan.*` | Part cooling, auxiliary and ACE fan |
 | `ace.*` | Temperature, humidity, active slot, drying |
-| `ace.slotN.*` | Color, material, SKU, remaining amount in %. `manual` is true for spools entered by hand without RFID; they have no remaining value. The same applies to printers that report 0 % for every RFID spool (Kobra 3 V2). |
+| `ace.slotN.*` | Color, material, SKU, remaining amount in %. `manual` is true for spools entered by hand without RFID; they have no remaining value. The percentage is an estimate of the printer, not a weight. The same applies to printers that report 0 % for every RFID spool (Kobra 3 V2). |
 | `head.*`, `head.slotN.*` | Kobra X only: the four channels built into the print head, with active slot and the same slot values as the ACE. With an ACE attached, channel 4 is the ACE feed. Created only if the printer reports them. |
 | `usage.last`, `usage.history` | Filament used per slot for the last print and the last 30 prints (JSON) |
 | `event.finished` | true when a print has finished, false when the next one starts |
@@ -197,6 +197,17 @@ the first are not read yet.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (hwiedermann) Active slot: the periodic cloud poll no longer overwrites `ace.activeSlot`. The cloud keeps an outdated slot during a print, so the state could jump back to the previous slot or to 0 (Kobra S1, Kobra 3 V2). Now the slot follows the live messages of the printer, the cloud value is only used as long as there is none
+- (hwiedermann) Filament usage: if the printer sends no planned amount per slot (Kobra 3 V2, reprints on the Kobra S1), the usage is measured per slot at every filament change instead of being booked completely on the last slot
+- (hwiedermann) Filament usage: a planned amount without a slot is booked on the slot used for the print instead of always on slot 1
+- (hwiedermann) `job.filamentPlannedG` keeps the total reported at the start of the print; before, the cloud poll could replace it with the amount of a single slot
+- (hwiedermann) After a restart of the adapter during a print, the active slot and the usage per slot are kept
+- (hwiedermann) Filament usage: an aborted multi-color print is booked on the slots that were really used up to then; before, the amount was split by the planned shares of the whole print
+- (hwiedermann) Progress, layers and times (`job.*`) start at 0 with every print; before, they showed the values of the previous print until the first layer, also in the notifications
+- (hwiedermann) `remaining` stays empty for every spool entered by hand; before, a flat 100 % from the printer could appear
+
 ### 0.4.2 (2026-12-20)
 
 - (hwiedermann) Light: some printers report a second light (Kobra 3 V2: type 3, which switches with the camera, most likely its LED). `light` and `lightBrightness` now follow only the main light; before they switched with the camera. Kobra S1 unchanged
