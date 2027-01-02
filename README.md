@@ -1,6 +1,7 @@
 # ioBroker.anycubic-cloud
 
 [![NPM version](https://img.shields.io/npm/v/iobroker.anycubic-cloud.svg)](https://www.npmjs.com/package/iobroker.anycubic-cloud)
+[![Stable version](https://iobroker.live/badges/anycubic-cloud-stable.svg)](https://github.com/ioBroker/ioBroker.repositories)
 [![Downloads](https://img.shields.io/npm/dm/iobroker.anycubic-cloud.svg)](https://www.npmjs.com/package/iobroker.anycubic-cloud)
 [![Test and Release](https://github.com/hwiedermann/ioBroker.anycubic-cloud/actions/workflows/test-and-release.yml/badge.svg)](https://github.com/hwiedermann/ioBroker.anycubic-cloud/actions/workflows/test-and-release.yml)
 
@@ -20,8 +21,9 @@ In addition it can
   days in the settings,
 - record the **raw cloud messages** for troubleshooting and download them as an anonymized ZIP.
 
-Tested with a [Kobra S1](https://www.anycubic.com/products/kobra-s1-combo) and ACE 2 Pro, manufacturer: [Anycubic](https://www.anycubic.com). Other models that work with the Anycubic app should work as well;
-feedback is welcome.
+Tested with a [Kobra S1](https://www.anycubic.com/products/kobra-s1-combo) and ACE 2 Pro, manufacturer: [Anycubic](https://www.anycubic.com). Confirmed by users:
+Kobra S1 with ACE Pro, Kobra 3 V2 with ACE Pro, Kobra X with ACE 2 Pro or with the channels in the print head.
+Other models that work with the Anycubic app should work as well; feedback on other printers and ACE combinations is welcome.
 
 > [!WARNING]
 > Unofficial. Anycubic has no public API. The adapter uses the same cloud requests as Anycubic Slicer Next
@@ -33,9 +35,8 @@ The printer must be connected to the Anycubic cloud. In LAN-only mode it is not 
 
 ## Installation
 
-The adapter is in the ioBroker **latest** repository. In the admin, open "Adapters", search for
-"anycubic" and install it (the latest repository must be selected in the system settings; the adapter is not in
-the stable repository yet).
+The adapter is in the ioBroker **stable** repository. In the admin, open "Adapters", search for
+"anycubic" and install it. New versions appear in the **latest** repository first.
 
 Requirements: Node.js 22.19 or newer, js-controller 6.0.11 or newer, Admin 7.6.20 or newer.
 
@@ -74,8 +75,8 @@ switch and is reported once; the texts follow the ioBroker system language.
 ### Raw recording
 
 The tab "Raw data" can record every message of the Anycubic cloud unchanged. This helps to analyse
-errors and to support printer models the adapter does not know well yet (for example the Kobra X or a second
-ACE).
+errors and to support printer models the adapter does not know well yet (for example a Kobra 3 Max or a
+second ACE).
 
 - One file per day in the data folder of the instance (`iobroker-data/anycubic-cloud.0/raw/`); the newest 7 days
   are kept, older ones are deleted. A day file is limited to 5 MB.

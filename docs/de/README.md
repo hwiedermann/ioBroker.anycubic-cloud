@@ -16,8 +16,9 @@ Außerdem kann er
   Resttage in den Einstellungen anzeigen,
 - die **Rohdaten der Cloud** zur Fehlersuche mitschneiden und als anonymisiertes ZIP herunterladen.
 
-Getestet mit [Kobra S1](https://www.anycubic.com/products/kobra-s1-combo) und ACE 2 Pro, Hersteller: [Anycubic](https://www.anycubic.com). Andere Modelle, die mit der Anycubic-App laufen, sollten ebenfalls
-funktionieren; Rückmeldungen sind willkommen.
+Getestet mit [Kobra S1](https://www.anycubic.com/products/kobra-s1-combo) und ACE 2 Pro, Hersteller: [Anycubic](https://www.anycubic.com). Von Nutzern bestätigt:
+Kobra S1 mit ACE Pro, Kobra 3 V2 mit ACE Pro, Kobra X mit ACE 2 Pro oder mit den Kanälen im Druckkopf.
+Andere Modelle, die mit der Anycubic-App laufen, sollten ebenfalls funktionieren; Rückmeldungen zu anderen Druckern und ACE-Kombinationen sind willkommen.
 
 > [!WARNING]
 > Inoffiziell. Anycubic hat keine offene Schnittstelle. Der Adapter nutzt dieselben Cloud-Aufrufe wie
@@ -29,9 +30,8 @@ Der Drucker muss mit der Anycubic-Cloud verbunden sein. Im reinen LAN-Modus ist 
 
 ## Installation
 
-Der Adapter ist im ioBroker-Repository **Latest**. Im Admin unter „Adapter“ nach „anycubic“ suchen und
-installieren (in den Systemeinstellungen muss das Repository Latest gewählt sein; im Stable-Repository ist der
-Adapter noch nicht).
+Der Adapter ist im ioBroker-Repository **Stable**. Im Admin unter „Adapter“ nach „anycubic“ suchen und
+installieren. Neue Versionen erscheinen zuerst im Repository **Latest**.
 
 Voraussetzungen: Node.js ab 22.19, js-controller ab 6.0.11, Admin ab 7.6.20.
 
@@ -73,7 +73,7 @@ Systemsprache von ioBroker.
 
 Im Reiter „Rohdaten“ lässt sich jede Meldung der Anycubic-Cloud unverändert mitschneiden. Das
 hilft, Fehler zu untersuchen und Druckermodelle zu unterstützen, die der Adapter noch nicht gut kennt (zum
-Beispiel den Kobra X oder eine zweite ACE).
+Beispiel einen Kobra 3 Max oder eine zweite ACE).
 
 - Eine Datei pro Tag im Datenordner der Instanz (`iobroker-data/anycubic-cloud.0/raw/`); die neuesten 7 Tage
   bleiben, ältere werden gelöscht. Eine Tagesdatei ist auf 5 MB begrenzt.
